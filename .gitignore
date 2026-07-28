@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+.history/
+__pycache__/
+*.pyc
+# Local junctions / separate repos (reference only)
+midi_parser/
+midi_parser_extension/
+apps/web/public/soundfont.sf3
+midi_bridge/soundfonts/*.sf2
+midi_bridge/soundfonts/*.sf3

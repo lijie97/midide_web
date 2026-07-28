@@ -1,0 +1,53 @@
+export const commonTranslations = {
+  brand: {
+    name: { en: "midide", zh: "midide" },
+    subtitle: { en: "MIDI Notation IDE", zh: "MIDI 简谱 IDE" },
+  },
+  panels: {
+    pianoRoll: { en: "Piano Roll", zh: "琴键瀑布" },
+    irInspector: { en: "IR Inspector", zh: "IR 检查器" },
+    ktv: { en: "KTV chords", zh: "KTV 瀑布" },
+    liveChord: { en: "Live Chord", zh: "和弦识别" },
+    recorder: { en: "Recorder", zh: "录入" },
+  },
+  ktv: {
+    measureBeat: { en: "Bar {m}  Beat {b}", zh: "第{m}小节  第{b}拍" },
+    measure: { en: "Bar {m}", zh: "第{m}小节" },
+    chordInfo: { en: "Bar {m} · {d} beats", zh: "第{m}小节 · {d}拍" },
+    annotations: { en: "Lyrics", zh: "注释" },
+    noAnnotations: { en: "No lyrics / comments", zh: "暂无注释" },
+    emptyAnnotation: { en: "(empty)", zh: "(无注释)" },
+    fingeringPiano: { en: "Piano", zh: "钢琴" },
+    fingeringGuitar: { en: "Guitar", zh: "六线" },
+    fingeringGuitarHint: { en: "Guitar diagram (preview)", zh: "六线谱指法(预览)" },
+    fingeringGuitarSoon: { en: "Guitar diagram — more polish later", zh: "六线谱指法占位 · 后续完善" },
+    pianoModeFixed: { en: "Fixed", zh: "固定" },
+    pianoModeVoicing: { en: "Voicing", zh: "转位" },
+    pianoModeHint: {
+      en: "Fixed C–B, or voicing: keep a full C–B and extend only past notes (edge fade)",
+      zh: "固定 C–B / 转位：保住一节 C–B，左右只多出越界音并渐隐",
+    },
+  },
+  lang: {
+    zh: { en: "中文", zh: "中文" },
+    en: { en: "EN", zh: "EN" },
+  },
+  common: {
+    error: { en: "Error", zh: "错误" },
+    warning: { en: "Warning", zh: "警告" },
+    info: { en: "Info", zh: "提示" },
+    copied: { en: "Copied", zh: "已复制" },
+  },
+  layout: {
+    files: { en: "Files", zh: "文件" },
+    score: { en: "Score", zh: "乐谱" },
+    panel: { en: "Panel", zh: "右栏" },
+    resize: { en: "Drag to resize", zh: "拖动调整宽度" },
+    collapseSidebar: { en: "Collapse files", zh: "折叠文件列表" },
+    expandSidebar: { en: "Expand files", zh: "展开文件列表" },
+    collapseEditor: { en: "Collapse score", zh: "折叠乐谱" },
+    expandEditor: { en: "Expand score", zh: "展开乐谱" },
+    collapsePanel: { en: "Collapse panel", zh: "折叠右栏" },
+    expandPanel: { en: "Expand panel", zh: "展开右栏" },
+  },
+};
