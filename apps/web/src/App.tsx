@@ -41,11 +41,12 @@ export function App() {
             {halfReadingMode ? t("editor.halfReadingLabelOn") : t("editor.halfReadingLabelOff")}
           </button>
           <div className="lang-switch">
+            {/* Fixed labels — not via t(), so they never flip with locale */}
             <button className={locale === "zh" ? "active" : ""} onClick={() => setLocale("zh")}>
-              {t("lang.zh")}
+              中文
             </button>
             <button className={locale === "en" ? "active" : ""} onClick={() => setLocale("en")}>
-              {t("lang.en")}
+              EN
             </button>
           </div>
           <nav className="panel-tabs">

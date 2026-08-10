@@ -27,7 +27,13 @@ function transformToLocaleFirst(node: Nested): Record<Locale, Record<string, unk
 
   function walk(src: Nested, path: string[]) {
     for (const [key, value] of Object.entries(src)) {
-      if (value && typeof value === "object" && "en" in value && "zh" in value) {
+      // Must be string leaves — objects like lang:{en:{…},zh:{…}} also have en/zh keys
+      if (
+        value &&
+        typeof value === "object" &&
+        typeof (value as Leaf).en === "string" &&
+        typeof (value as Leaf).zh === "string"
+      ) {
         const leaf = value as Leaf;
         let enNode: Record<string, unknown> = result.en;
         let zhNode: Record<string, unknown> = result.zh;
