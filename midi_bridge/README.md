@@ -1,47 +1,37 @@
-# midide 本地低延迟出声（SoundFont 钢琴）
+# midide local audio bridge
 
-网页是主程序：读 MIDI、识别和弦、做 UI。  
-本助手**只负责钢琴出声**（TinySoundFont + PortAudio，优先 ASIO）。
+Low-latency SoundFont piano sink for the midide web IDE.
 
 ```
-MIDI 键盘 ──► 浏览器 Web MIDI ──► 和弦识别 / 录入 UI
+MIDI keyboard → Browser (Web MIDI / UI)
                     │
-                    └── WebSocket ──► bridge_server.py ──► GeneralUserGS 钢琴 ──► ASIO/WASAPI
+                    └── WebSocket → midide-bridge → GeneralUser GS → ASIO / WASAPI
 ```
 
-音色文件：`midi_bridge/soundfonts/GeneralUserGS.sf3`（与网页同一套 GM）。
+## Option A — Windows exe (recommended)
 
-## 安装
+1. Download `midide-bridge-windows.zip` from the repo [Releases](https://github.com/lijie97/midide_web/releases).
+2. Run `midide-bridge.exe` (console window stays open).
+3. In the web app: **Enable MIDI** → **Connect local audio**.
+
+The exe bundles GeneralUser GS. Default bind: `ws://127.0.0.1:8765` only.
+
+Optional: [ASIO4ALL](https://asio4all.org/). Do not expose `--ws-host 0.0.0.0` on untrusted networks (no authentication).
+
+## Option B — run from source
 
 ```bash
+# from repo root
+pnpm fetch-sf
 cd midi_bridge
 pip install -r requirements.txt
-```
-
-可选：安装 [ASIO4ALL](https://asio4all.org/) 以获得更低延迟。
-
-## 运行
-
-```bash
-python bridge_server.py --test          # 听一下钢琴是否正常
-python bridge_server.py --list
+python bridge_server.py --test
 python bridge_server.py
-python bridge_server.py --blocksize 64
-python bridge_server.py --program 0     # 0=大钢琴（默认）
 ```
 
-默认：`ws://127.0.0.1:8765`
+## Protocol
 
-## 网页用法
-
-1. `pnpm dev` 打开 midide  
-2. **启用 MIDI**（网页占用键盘）  
-3. **连接本地出声**  
-4. 勾选「回放声音」→ 显示 `(本地 ASIO)`  
-
-## 协议
-
-浏览器 → 助手：
+Browser → bridge:
 
 ```json
 { "type": "note_on", "note": 60, "velocity": 100 }
@@ -49,8 +39,19 @@ python bridge_server.py --program 0     # 0=大钢琴（默认）
 { "type": "all_notes_off" }
 ```
 
-助手 → 浏览器：
+Bridge → browser:
 
 ```json
-{ "type": "hello", "version": 2, "role": "audio_sink", "audio": { "hostapi": "ASIO", ... } }
+{ "type": "hello", "version": 2, "role": "audio_sink", "audio": { "hostapi": "ASIO", "...": "..." } }
 ```
+
+## Build exe locally
+
+```bash
+pnpm fetch-sf
+cd midi_bridge
+pip install -r requirements.txt pyinstaller
+pyinstaller midide-bridge.spec --noconfirm --clean
+```
+
+Output: `midi_bridge/dist/midide-bridge.exe`.

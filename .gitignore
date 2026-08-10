@@ -2,12 +2,27 @@ node_modules/
 dist/
 *.local
 .DS_Store
+Thumbs.db
 .history/
+.idea/
+.vscode/
+*.log
+coverage/
+.env
+.env.*
 __pycache__/
 *.pyc
+*.spec.bak
+midi_bridge/build/
+midi_bridge/dist/
+midide-bridge-windows.zip
+dist-bridge/
+
 # Local junctions / separate repos (reference only)
 midi_parser/
 midi_parser_extension/
+
+# SoundFonts are fetched by scripts/fetch-soundfont.mjs (not committed)
 apps/web/public/soundfont.sf3
 midi_bridge/soundfonts/*.sf2
 midi_bridge/soundfonts/*.sf3

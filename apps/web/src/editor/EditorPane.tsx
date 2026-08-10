@@ -272,6 +272,19 @@ export function EditorPane() {
     }
   }, [activeId]);
 
+  // 侧栏重命名等外部改源码时同步进编辑器(同文件、未换 activeId)
+  useEffect(() => {
+    return useIde.subscribe((s, prev) => {
+      if (s.source === prev.source) return;
+      const view = viewRef.current;
+      if (!view || applyingExternal.current) return;
+      if (view.state.doc.toString() === s.source) return;
+      applyingExternal.current = true;
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: s.source } });
+      applyingExternal.current = false;
+    });
+  }, []);
+
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -288,12 +301,19 @@ export function EditorPane() {
 
 function findEventKeyAt(line: number, col: number): string | null {
   const ir = useIde.getState().ir;
+  // 旋律音优先(同一位置更具体),再和弦 — 供瀑布/KTV 联动选中
   for (const track of ir.tracks) {
     for (const ev of track.events) {
       const o = ev.origin;
       if (o && o.line === line && col >= o.colStart && col <= o.colEnd) {
         return spanKey(o);
       }
+    }
+  }
+  for (const c of ir.chords) {
+    const o = c.origin;
+    if (o && o.line === line && col >= o.colStart && col <= o.colEnd) {
+      return spanKey(o);
     }
   }
   return null;

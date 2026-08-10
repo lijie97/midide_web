@@ -2,9 +2,24 @@
   "name": "midide-web",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
+  "description": "Browser IDE for midide numbered-notation MIDI scores",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lijie97/midide_web.git"
+  },
+  "homepage": "https://lijie97.github.io/midide_web/",
+  "bugs": {
+    "url": "https://github.com/lijie97/midide_web/issues"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "pnpm --filter @midide/web dev",
     "build": "pnpm --filter @midide/core typecheck && pnpm --filter @midide/web build",
-    "test": "pnpm --filter @midide/core test"
+    "test": "pnpm --filter @midide/core test",
+    "fetch-sf": "node scripts/fetch-soundfont.mjs"
   }
 }

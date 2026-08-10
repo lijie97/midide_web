@@ -274,15 +274,15 @@ export function PianoRoll() {
     ctx.stroke();
   }, [minPitch, maxPitch, contentHeight, activePitches]);
 
+  // 播放跟播 + 编辑器/KTV 选中 seek 后,瀑布水平滚到播放头
   useEffect(() => {
-    if (playState !== "playing") return;
     const scroller = scrollRef.current;
     if (!scroller) return;
     const x = GUTTER + playheadBeat * pxPerBeat;
     if (x < scroller.scrollLeft + GUTTER || x > scroller.scrollLeft + scroller.clientWidth - 80) {
       scroller.scrollLeft = Math.max(0, x - scroller.clientWidth * 0.3);
     }
-  }, [playheadBeat, playState, pxPerBeat]);
+  }, [playheadBeat, pxPerBeat]);
 
   const onNotesClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

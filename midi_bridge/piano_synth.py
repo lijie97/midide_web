@@ -10,15 +10,25 @@ import numpy as np
 import sounddevice as sd
 import tinysoundfont
 
-SOUNDFONT_DIR = Path(__file__).resolve().parent / "soundfonts"
+def _app_dir() -> Path:
+    """Directory of this module, or PyInstaller extract dir when frozen."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)  # type: ignore[attr-defined]
+    return Path(__file__).resolve().parent
+
+
+SOUNDFONT_DIR = _app_dir() / "soundfonts"
 DEFAULT_SOUNDFONT = SOUNDFONT_DIR / "GeneralUserGS.sf3"
+# Keep in sync with scripts/fetch-soundfont.mjs
 SOUNDFONT_URL = (
-    "https://cdn.jsdelivr.net/gh/spessasus/SpessaSynth@master/soundfonts/GeneralUserGS.sf3"
+    "https://cdn.jsdelivr.net/gh/spessasus/SpessaSynth@"
+    "6f7505087eba09bdbf345c97f5cf573fc547412e/soundfonts/GeneralUserGS.sf3"
 )
+_repo_root = Path(__file__).resolve().parents[1]
 DEFAULT_SOUNDFONTS = [
     DEFAULT_SOUNDFONT,
     SOUNDFONT_DIR / "GeneralUserGS.sf2",
-    Path(__file__).resolve().parents[1] / "apps" / "web" / "public" / "soundfont.sf3",
+    _repo_root / "apps" / "web" / "public" / "soundfont.sf3",
 ]
 
 

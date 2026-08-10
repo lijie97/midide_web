@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`原仓库样本 > demo IR 快照 1`] = `
+exports[`sample fixtures > demo IR snapshot 1`] = `
 [
   {
     "channel": 0,
@@ -125,92 +125,4 @@ exports[`原仓库样本 > demo IR 快照 1`] = `
     "program": 48,
   },
 ]
-`;
-
-exports[`原仓库样本 > 某夜后台 IR 摘要快照 1`] = `
-{
-  "blockEventCount": 167,
-  "first8": [
-    {
-      "beat": 0,
-      "dur": 4,
-      "line": 8,
-      "pitch": "G3",
-      "src": "G6",
-    },
-    {
-      "beat": 0,
-      "dur": 4,
-      "line": 8,
-      "pitch": "B3",
-      "src": "G6",
-    },
-    {
-      "beat": 0,
-      "dur": 4,
-      "line": 8,
-      "pitch": "D4",
-      "src": "G6",
-    },
-    {
-      "beat": 0,
-      "dur": 4,
-      "line": 8,
-      "pitch": "E4",
-      "src": "G6",
-    },
-    {
-      "beat": 4,
-      "dur": 4,
-      "line": 8,
-      "pitch": "D3",
-      "src": "Dmaj7",
-    },
-    {
-      "beat": 4,
-      "dur": 4,
-      "line": 8,
-      "pitch": "F#3",
-      "src": "Dmaj7",
-    },
-    {
-      "beat": 4,
-      "dur": 4,
-      "line": 8,
-      "pitch": "A3",
-      "src": "Dmaj7",
-    },
-    {
-      "beat": 4,
-      "dur": 4,
-      "line": 8,
-      "pitch": "C#4",
-      "src": "Dmaj7",
-    },
-  ],
-  "measureCount": 39,
-  "meta": {
-    "initialPatterns": [
-      "block",
-    ],
-    "key": "G",
-    "raw": {
-      "CHORD_PATTERN": "block",
-      "KEY": "G",
-      "TEMPO": "97",
-      "TIME": "4/4",
-      "TITLE": "某夜后台",
-      "UNIT": "q",
-    },
-    "tempo": 97,
-    "timeSignature": {
-      "denominator": 4,
-      "numerator": 4,
-    },
-    "title": "某夜后台",
-    "transpose": 0,
-    "unitBeats": 1,
-  },
-  "totalBeats": 156,
-}
 `;

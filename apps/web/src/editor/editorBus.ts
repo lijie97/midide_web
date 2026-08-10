@@ -1,5 +1,6 @@
 import type { SourceSpan } from "@midide/core";
-import type { SourceEdit } from "./sourceOps";
+import { applyEditsToSource, type SourceEdit } from "./sourceOps";
+import { useIde } from "../state/store";
 
 /** 编辑器命令总线:让琴键瀑布/IR 检查器可以请求编辑器跳转/编辑 */
 type JumpFn = (span: SourceSpan) => void;
@@ -20,9 +21,15 @@ export function registerEditorApply(fn: ApplyEditsFn | null): void {
   applyFn = fn;
 }
 
-/** 经 CodeMirror 派发文本编辑(走 undo 历史,自动触发重编译) */
+/** 经 CodeMirror 派发文本编辑(走 undo 历史,自动触发重编译);编辑器折叠时直接改 store */
 export function applySourceEdits(edits: SourceEdit[]): void {
-  applyFn?.(edits);
+  if (edits.length === 0) return;
+  if (applyFn) {
+    applyFn(edits);
+    return;
+  }
+  const s = useIde.getState();
+  s.setSource(applyEditsToSource(s.source, edits));
 }
 
 type HistoryFn = () => boolean;

@@ -61,6 +61,12 @@ export function App() {
             >
               {t("panels.recorder")}
             </button>
+            <button
+              className={panel === "whistle" ? "active" : ""}
+              onClick={() => setPanel("whistle")}
+            >
+              {t("panels.whistle")}
+            </button>
             <button className={panel === "ir" ? "active" : ""} onClick={() => setPanel("ir")}>
               {t("panels.irInspector")}
               {errorCount > 0 && <span className="err-badge">{errorCount}</span>}

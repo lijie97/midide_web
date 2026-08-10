@@ -1541,6 +1541,235 @@ body.is-resizing-col {
   border-color: var(--text-faint);
 }
 
+.recorder-cell.sustain {
+  color: var(--text-faint);
+}
+
+.recorder-cell.editing {
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: inherit;
+  display: flex;
+  align-items: stretch;
+  padding: 2px;
+}
+
+.recorder-cell.editing input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+.recorder-setup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.recorder-sync-note {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.recorder-track-toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.recorder-track-toggle button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.recorder-track-toggle button.active {
+  background: rgba(130, 170, 255, 0.16);
+  color: var(--text);
+}
+
+.recorder-track-toggle button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.recorder-melody-hint {
+  color: var(--text-faint);
+  font-size: 11px;
+  max-width: 460px;
+}
+
+.recorder-quantize {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.recorder-quantize select,
+.recorder-quantize input {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.recorder-quantize input[type="number"] {
+  width: 56px;
+}
+
+.recorder-quantize input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+  accent-color: var(--accent, #7dd3a8);
+}
+
+/* ── 口哨音高识别 ─────────────────────────────── */
+
+.whistle-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+  padding: 12px;
+  min-height: 0;
+}
+
+.whistle-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.whistle-hint {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.whistle-err {
+  color: #e07a7a;
+  font-size: 12px;
+}
+
+.whistle-readout {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.whistle-note {
+  font-size: 40px;
+  font-weight: 700;
+  min-width: 120px;
+  color: var(--text);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.whistle-degree {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.whistle-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.whistle-freq {
+  font-size: 12px;
+  color: var(--text-dim);
+  min-height: 16px;
+}
+
+.whistle-cents {
+  position: relative;
+  height: 10px;
+  background: rgba(140, 160, 200, 0.12);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.whistle-cents-mid {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(140, 160, 200, 0.5);
+}
+
+.whistle-cents-needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #e0b060;
+  transition: left 60ms linear;
+}
+
+.whistle-cents-needle.in-tune {
+  background: #7dd3a8;
+}
+
+.whistle-level {
+  height: 4px;
+  background: rgba(140, 160, 200, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.whistle-level-fill {
+  height: 100%;
+  background: rgba(125, 211, 168, 0.7);
+}
+
+.whistle-visuals {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.whistle-trace,
+.whistle-fft {
+  flex: 1;
+  width: 100%;
+  min-height: 80px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
 .recorder-status {
   padding: 8px 12px;
   font-size: 12px;

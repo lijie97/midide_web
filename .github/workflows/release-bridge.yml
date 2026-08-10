@@ -1,0 +1,60 @@
+name: Release local bridge (Windows exe)
+
+on:
+  push:
+    tags: ["bridge-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch SoundFont
+        run: node scripts/fetch-soundfont.mjs --force
+      - name: Install Python deps + PyInstaller
+        working-directory: midi_bridge
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Build exe
+        working-directory: midi_bridge
+        run: |
+          pyinstaller midide-bridge.spec --noconfirm --clean
+      - name: Pack zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist-bridge | Out-Null
+          Copy-Item midi_bridge/dist/midide-bridge.exe dist-bridge/
+          Copy-Item midi_bridge/README.md dist-bridge/README.md
+          @"
+          midide local audio bridge
+
+          1. Run midide-bridge.exe (binds ws://127.0.0.1:8765)
+          2. Open the midide web IDE → Enable MIDI → Connect local audio
+          3. Optional: install ASIO4ALL for lower latency
+
+          SoundFont GeneralUser GS is bundled inside the exe.
+          "@ | Set-Content -Encoding utf8 dist-bridge/START.txt
+          Compress-Archive -Path dist-bridge/* -DestinationPath midide-bridge-windows.zip -Force
+      - name: Upload Release
+        if: startsWith(github.ref, 'refs/tags/bridge-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: midide-bridge-windows.zip
+          generate_release_notes: true
+      - name: Upload artifact (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: midide-bridge-windows
+          path: midide-bridge-windows.zip

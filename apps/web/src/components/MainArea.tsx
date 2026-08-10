@@ -6,6 +6,7 @@ import { ChordKtv } from "./ChordKtv";
 import { IrInspector } from "./IrInspector";
 import { LiveChord } from "./LiveChord";
 import { ChordRecorder } from "./ChordRecorder";
+import { WhistleTuner } from "./WhistleTuner";
 import { useIde } from "../state/store";
 import { useT } from "../i18n/context";
 import { clampRatio, loadLayoutPrefs, saveLayoutPrefs, type LayoutPrefs } from "../layout/layoutPrefs";
@@ -174,6 +175,8 @@ export function MainArea() {
                 <LiveChord />
               ) : panel === "ir" ? (
                 <IrInspector />
+              ) : panel === "whistle" ? (
+                <WhistleTuner />
               ) : null}
               {keepRecorder && (
                 <div className="panel-keep-alive" hidden={panel !== "recorder"}>

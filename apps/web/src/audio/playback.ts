@@ -3,10 +3,14 @@ import workletUrl from "spessasynth_lib/dist/spessasynth_processor.min.js?url";
 
 export type SynthStatus = "idle" | "loading" | "ready" | "error";
 
+/** Pin matches scripts/fetch-soundfont.mjs (avoid @master drift). */
+const PINNED_SF =
+  "https://cdn.jsdelivr.net/gh/spessasus/SpessaSynth@6f7505087eba09bdbf345c97f5cf573fc547412e/soundfonts/GeneralUserGS.sf3";
+
 const SOUNDFONT_URLS = [
-  "/soundfont.sf3",
-  // 本地音色缺失时的 CDN 兜底
-  "https://cdn.jsdelivr.net/gh/spessasus/SpessaSynth@master/soundfonts/GeneralUserGS.sf3",
+  // Prefer same-origin file (Pages build / `pnpm fetch-sf` place it here)
+  `${import.meta.env.BASE_URL}soundfont.sf3`,
+  PINNED_SF,
 ];
 
 /**

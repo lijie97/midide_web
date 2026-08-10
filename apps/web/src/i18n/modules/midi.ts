@@ -12,6 +12,11 @@ export const midiTranslations = {
       en: "Pad under-filled measures with rests to match the time signature",
       zh: "把欠拍的小节按拍号补满 0,修复裸删音符留下的洞",
     },
+    deleteMelody: { en: "Delete selected melody", zh: "删除选中旋律" },
+    deleteMelodyHint: {
+      en: "Replace the selected melody note with a rest (keeps timing)",
+      zh: "把选中的旋律音换成同时值休止符(补 0,时序不塌)",
+    },
   },
   midi: {
     port: { en: "MIDI In", zh: "MIDI 输入" },
@@ -78,7 +83,29 @@ export const midiTranslations = {
     modeFree: { en: "Free (hold to advance)", zh: "自由模式（按住写入）" },
     modeMetro: { en: "Metronome", zh: "节拍器模式" },
     holdSec: { en: "Hold (sec)", zh: "按住秒数" },
-    create: { en: "Create grid", zh: "创建格子" },
+    stepCells: { en: "Step", zh: "推进格数" },
+    stepCellsHint: {
+      en: "Cells written & advanced per capture (like write_cells in the desktop recorder)",
+      zh: "每次录入写进并前进几格(对应桌面版的一次写入格数)",
+    },
+    create: { en: "New score + grid", zh: "新建乐谱并开格" },
+    useCurrent: { en: "Use current file", zh: "用当前文件开格" },
+    useCurrentHint: {
+      en: "Open the grid over the score you're editing (adds chords to it)",
+      zh: "在正在编辑的乐谱上开格,录的和弦直接写进这份文本",
+    },
+    syncNote: {
+      en: "Grid is a live view of the score text — every write is an undoable edit",
+      zh: "格子直连乐谱文本:每次写格都是一次可撤销的文本编辑",
+    },
+    cellHint: {
+      en: "Click to select · double-click to type a chord",
+      zh: "单击选中 · 双击手动输入和弦",
+    },
+    writeFailed: {
+      en: "Couldn't write chord at cell {beat} — check the score around that beat",
+      zh: "第 {beat} 格写入失败:请检查该拍附近的乐谱文本",
+    },
     record: { en: "● Record", zh: "● 开始录制" },
     pause: { en: "Pause", zh: "暂停" },
     resume: { en: "Resume", zh: "继续" },
@@ -88,7 +115,6 @@ export const midiTranslations = {
     clearAllConfirm: { en: "Clear all cells?", zh: "确定清空全部格子？" },
     addRow: { en: "Add row", zh: "添加一行" },
     export: { en: "Download .midide", zh: "下载 .midide" },
-    openEditor: { en: "Open in editor", zh: "打开到编辑器" },
     ready: { en: "Ready — press Record", zh: "就绪 — 点击开始录制" },
     waitFirst: { en: "Waiting for first note…", zh: "等待第一个音符触发…" },
     recording: { en: "Recording…", zh: "录制中…" },
@@ -98,8 +124,71 @@ export const midiTranslations = {
     },
     stopped: { en: "Stopped", zh: "已停止" },
     exported: { en: "Downloaded .midide", zh: "已下载 .midide" },
-    opened: { en: "Opened in editor", zh: "已打开到编辑器" },
     countIn: { en: "Count-in {b}", zh: "预备拍 {b}" },
     beat: { en: "Beat {b}", zh: "第 {b} 拍" },
+    trackChord: { en: "Chords", zh: "录和弦" },
+    trackMelody: { en: "Melody", zh: "录旋律" },
+    melodyHint: {
+      en: "Melody take plays back recorded chords + metronome; notes snap to the grid and fill to the next note",
+      zh: "旋律模式:播放已录伴奏 + 节拍器,音头吸附网格、时值自动填到下一音,从选中格所在小节起录",
+    },
+    quantize: { en: "Snap", zh: "吸附" },
+    quantizeAuto: { en: "Auto", zh: "智能" },
+    input: { en: "Input", zh: "输入" },
+    inputWhistle: { en: "Whistle", zh: "口哨" },
+    octaveShift: { en: "Octave", zh: "八度" },
+    octaveShiftHint: {
+      en: "Shift whistled pitches by octaves when writing (whistles sit around C6, melodies usually C4-C5)",
+      zh: "落谱时把口哨音高移几个八度(口哨常在 C6 附近,旋律谱常写 C4-C5)",
+    },
+    snapKey: { en: "In-key", zh: "调内音" },
+    snapKeyHint: {
+      en: "Snap pitch to the major scale of {key} (degrees 1–7, no accidentals)",
+      zh: "吸附到 {key} 大调音级(唱名 1–7,不写升降号)",
+    },
+    whistleHint: {
+      en: "Whistle the melody — wear headphones so the mic doesn't pick up the accompaniment",
+      zh: "吹口哨录旋律,建议戴耳机,以免伴奏串进麦克风",
+    },
+    micFail: { en: "Microphone unavailable: {msg}", zh: "麦克风不可用:{msg}" },
+    melodyRecording: {
+      en: "Recording melody — accompaniment + metronome playing…",
+      zh: "旋律录制中 — 伴奏 + 节拍器播放中…",
+    },
+    melodyRecordingWhistle: {
+      en: "Recording melody from whistle — whistle along with the beat…",
+      zh: "口哨旋律录制中 — 跟着节拍吹…",
+    },
+    melodyBlocked: {
+      en: "Melody take didn't start — score has errors or the synth failed to load",
+      zh: "旋律录制没起来:乐谱有错误,或音色库加载失败",
+    },
+  },
+  whistle: {
+    start: { en: "🎤 Start listening", zh: "🎤 开始聆听" },
+    stop: { en: "Stop", zh: "停止" },
+    hint: {
+      en: "Whistle into the microphone — pitch shows up live",
+      zh: "对着麦克风吹口哨,这里实时显示音高",
+    },
+    listening: { en: "Listening… whistle a note", zh: "聆听中…吹一个音试试" },
+    silent: { en: "(no whistle heard)", zh: "(没听到口哨)" },
+    tonality: { en: "purity {p}%", zh: "纯音 {p}%" },
+    micError: { en: "Microphone unavailable: {msg}", zh: "麦克风不可用:{msg}" },
+    degree: { en: "{deg} in {key}", zh: "{key} 调唱名 {deg}" },
+    minNote: { en: "Min note", zh: "最短标注" },
+    minNoteHint: {
+      en: "Only segments held at least this long get a note label (80bpm eighth note ≈ 375ms)",
+      zh: "持续超过这个时长的音才标音名(80bpm 的八分音符约 375ms)",
+    },
+    keyHint: {
+      en: "Key for scale-degree labels (1–7) and in-key snap",
+      zh: "调号:用于显示唱名 1–7 和调内吸附",
+    },
+    snapKey: { en: "In-key", zh: "调内音" },
+    snapKeyHint: {
+      en: "Snap pitch to the major scale of {key} (degrees 1–7)",
+      zh: "吸附到 {key} 大调音级(唱名 1–7)",
+    },
   },
 };

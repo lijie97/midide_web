@@ -1,21 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { useIde } from "../state/store";
 import { applySourceEdits, redoSource, undoSource } from "../editor/editorBus";
-import { fillIncompleteMeasures } from "../editor/sourceOps";
+import { fillIncompleteMeasures, melodyNoteToRest } from "../editor/sourceOps";
 import { downloadBlob } from "../utils/download";
 import { useT } from "../i18n/context";
 
 type MenuKind = "file" | "edit";
+
+function selectedMelodySpan(selectedKey: string | null): {
+  line: number;
+  colStart: number;
+  colEnd: number;
+} | null {
+  if (!selectedKey) return null;
+  const [line, colStart, colEnd] = selectedKey.split(":").map(Number);
+  if (![line, colStart, colEnd].every((n) => Number.isFinite(n))) return null;
+  return { line, colStart, colEnd };
+}
 
 export function MenuBar() {
   const { t } = useT();
   const files = useIde((s) => s.files);
   const activeId = useIde((s) => s.activeId);
   const source = useIde((s) => s.source);
+  const selectedKey = useIde((s) => s.selectedKey);
   const createFile = useIde((s) => s.createFile);
+  const setSelectedKey = useIde((s) => s.setSelectedKey);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<MenuKind | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const span = selectedMelodySpan(selectedKey);
+  const canDeleteMelody = span != null && melodyNoteToRest(source, span).length > 0;
 
   useEffect(() => {
     if (!open) return;
@@ -46,6 +61,17 @@ export function MenuBar() {
   const fillRests = () => {
     const edits = fillIncompleteMeasures(useIde.getState().source);
     if (edits.length > 0) applySourceEdits(edits);
+    setOpen(null);
+  };
+
+  const deleteSelectedMelody = () => {
+    const cur = selectedMelodySpan(useIde.getState().selectedKey);
+    if (!cur) return;
+    const edits = melodyNoteToRest(useIde.getState().source, cur);
+    if (edits.length > 0) {
+      applySourceEdits(edits);
+      setSelectedKey(null);
+    }
     setOpen(null);
   };
 
@@ -112,6 +138,15 @@ export function MenuBar() {
             </button>
             <button type="button" onClick={fillRests} title={t("menu.fillRestsHint")}>
               {t("menu.fillRests")}
+            </button>
+            <button
+              type="button"
+              onClick={deleteSelectedMelody}
+              disabled={!canDeleteMelody}
+              title={t("menu.deleteMelodyHint")}
+            >
+              {t("menu.deleteMelody")}
+              <span className="menu-shortcut">Del</span>
             </button>
           </div>
         )}

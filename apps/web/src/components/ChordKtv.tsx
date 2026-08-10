@@ -29,6 +29,7 @@ export function ChordKtv() {
   const layoutRef = useRef({ chordW: 0, cssH: 0 });
   const playheadRef = useRef(0);
   const irRef = useRef<ScoreIR | null>(null);
+  const selectedKeyRef = useRef<string | null>(null);
   const tRef = useRef<(key: string, vars?: Record<string, string | number>) => string>(() => "");
   const pianoModeRef = useRef<PianoFingeringMode>("fixed");
   const rafRef = useRef(0);
@@ -36,12 +37,14 @@ export function ChordKtv() {
 
   const ir = useIde((s) => s.ir);
   const playheadBeat = useIde((s) => s.playheadBeat);
+  const selectedKey = useIde((s) => s.selectedKey);
   const seekBeat = useIde((s) => s.seekBeat);
   const setSelectedKey = useIde((s) => s.setSelectedKey);
   const { t } = useT();
 
   playheadRef.current = playheadBeat;
   irRef.current = ir;
+  selectedKeyRef.current = selectedKey;
   tRef.current = t;
   pianoModeRef.current = pianoMode;
 
@@ -155,12 +158,18 @@ export function ChordKtv() {
         const height = Math.max(18, bottom - top);
         if (bottom < 0 || top > cssH) continue;
 
-        const highlight = i === currentIdx;
+        const selected =
+          !!c.origin && selectedKeyRef.current === spanKey(c.origin);
+        const highlight = i === currentIdx || selected;
         const isRest = c.symbol.toUpperCase() === "O";
         const label = isRest ? "∅" : c.symbol;
 
         ctx.fillStyle = highlight ? "rgba(120,90,20,0.65)" : "rgba(40,40,50,0.55)";
-        ctx.strokeStyle = highlight ? "rgba(255,215,120,0.9)" : "rgba(90,90,100,0.5)";
+        ctx.strokeStyle = selected
+          ? "rgba(125,211,168,0.95)"
+          : highlight
+            ? "rgba(255,215,120,0.9)"
+            : "rgba(90,90,100,0.5)";
         ctx.lineWidth = highlight ? 2.5 : 1;
         roundRect(ctx, margin, top, boxW, height, 8);
         ctx.fill();

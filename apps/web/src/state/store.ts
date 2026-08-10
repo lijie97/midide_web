@@ -6,10 +6,45 @@ import { SAMPLES } from "../storage/samples";
 import type { ScoreFile } from "../storage/types";
 
 export type PlayState = "stopped" | "playing" | "paused";
-export type PanelKind = "roll" | "ir" | "live" | "recorder";
+export type PanelKind = "roll" | "ir" | "live" | "recorder" | "whistle";
 
 export function spanKey(span: SourceSpan): string {
   return `${span.line}:${span.colStart}:${span.colEnd}`;
+}
+
+/** 从源码解析 #TITLE(文件列表显示用;活跃文件优先用 ir.meta.title) */
+export function titleFromSource(source: string): string {
+  const m = /^[ \t]*#TITLE[ \t]*=[ \t]*(.*)$/im.exec(source);
+  return (m?.[1] ?? "").trim();
+}
+
+/** 写入/替换 #TITLE 行 */
+export function setTitleInSource(source: string, title: string): string {
+  const safe = title.trim() || "未命名";
+  if (/^[ \t]*#TITLE[ \t]*=/im.test(source)) {
+    return source.replace(/^[ \t]*#TITLE[ \t]*=[ \t]*.*$/im, `#TITLE=${safe}`);
+  }
+  return `#TITLE=${safe}\n${source}`;
+}
+
+/** #TITLE → 合法文件名 */
+export function fileNameFromTitle(title: string): string {
+  const base = (title.trim() || "未命名").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 80);
+  return base.toLowerCase().endsWith(".midide") ? base : `${base}.midide`;
+}
+
+/** 选中的源码 span 对应的起始拍(旋律音或和弦) */
+export function beatForSelectedKey(ir: ScoreIR, key: string | null): number | null {
+  if (!key) return null;
+  for (const track of ir.tracks) {
+    for (const ev of track.events) {
+      if (ev.origin && spanKey(ev.origin) === key) return ev.startBeat;
+    }
+  }
+  for (const c of ir.chords) {
+    if (c.origin && spanKey(c.origin) === key) return c.startBeat;
+  }
+  return null;
 }
 
 interface IdeState {
@@ -156,10 +191,25 @@ export const useIde = create<IdeState>((set, get) => {
 
     setSource(text) {
       const { files, activeId, metronome } = get();
+      const ir = compileWith(text, metronome);
+      // 文件名跟随 #TITLE,歌曲名与顶栏一致
+      const title = (ir.meta.title ?? titleFromSource(text)).trim();
+      const desired = title ? fileNameFromTitle(title) : null;
       set({
         source: text,
-        ir: compileWith(text, metronome),
-        files: files.map((f) => (f.id === activeId ? { ...f, content: text, updatedAt: Date.now() } : f)),
+        ir,
+        files: files.map((f) => {
+          if (f.id !== activeId) return f;
+          const nameTaken =
+            desired != null &&
+            files.some((o) => o.id !== activeId && o.name === desired);
+          return {
+            ...f,
+            content: text,
+            name: desired && !nameTaken ? desired : f.name,
+            updatedAt: Date.now(),
+          };
+        }),
       });
       persistActive();
     },
@@ -179,10 +229,15 @@ export const useIde = create<IdeState>((set, get) => {
     },
 
     createFile(name, content) {
+      const defaultTitle = `新乐谱-${get().files.length + 1}`;
+      const body =
+        content ??
+        `#TITLE=${defaultTitle}\n#KEY=C\n#TEMPO=120\n#TIME=4/4\n#UNIT=q\n#CHORD_PATTERN=block\n\nC 1 2 3 4 | G 5 4 3 2 | C 1w ||\n`;
+      const title = titleFromSource(body) || defaultTitle;
       const file: ScoreFile = {
         id: newId(),
-        name: name ?? `未命名-${get().files.length + 1}.midide`,
-        content: content ?? "#TITLE=新乐谱\n#KEY=C\n#TEMPO=120\n#TIME=4/4\n#UNIT=q\n#CHORD_PATTERN=block\n\nC 1 2 3 4 | G 5 4 3 2 | C 1w ||\n",
+        name: name ?? fileNameFromTitle(title),
+        content: body,
         updatedAt: Date.now(),
       };
       void storage.save(file);
@@ -201,10 +256,26 @@ export const useIde = create<IdeState>((set, get) => {
     },
 
     renameFile(id, name) {
-      const files = get().files.map((f) => (f.id === id ? { ...f, name, updatedAt: Date.now() } : f));
-      set({ files });
-      const file = files.find((f) => f.id === id);
+      const title = name.replace(/\.midide$/i, "").trim() || "未命名";
+      const fileName = fileNameFromTitle(title);
+      const { files, activeId, source } = get();
+      const next = files.map((f) => {
+        if (f.id !== id) return f;
+        return {
+          ...f,
+          name: fileName,
+          content: setTitleInSource(f.content, title),
+          updatedAt: Date.now(),
+        };
+      });
+      set({ files: next });
+      const file = next.find((f) => f.id === id);
       if (file) void storage.save(file);
+      // 活跃文件:同步源码与顶栏标题(编辑器会在 activeId 不变时靠下方补丁对齐)
+      if (id === activeId) {
+        const text = setTitleInSource(source, title);
+        if (text !== source) get().setSource(text);
+      }
     },
 
     setPanel(panel) {
@@ -220,7 +291,13 @@ export const useIde = create<IdeState>((set, get) => {
     },
 
     setSelectedKey(key) {
+      const prev = get().selectedKey;
       set({ selectedKey: key });
+      // 编辑器/瀑布/KTV 选中联动:停播时把播放头切到该音/和弦,右边跟着滚过去
+      if (key === prev) return;
+      if (get().playState === "playing") return;
+      const beat = beatForSelectedKey(get().ir, key);
+      if (beat != null) get().seekBeat(beat);
     },
 
     setHalfReadingMode(on) {

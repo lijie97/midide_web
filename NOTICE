@@ -1,0 +1,20 @@
+midide
+Copyright (c) 2026 midide contributors
+
+This product is licensed under the MIT License (see LICENSE).
+
+Third-party components
+----------------------
+
+SpessaSynth / spessasynth_lib / spessasynth_core
+  Copyright SpessaSynth authors
+  Licensed under the Apache License, Version 2.0
+  https://github.com/spessasus/SpessaSynth
+
+GeneralUser GS SoundFont (GeneralUserGS.sf3)
+  Copyright S. Christian Collins
+  Distributed under the GeneralUser GS License
+  https://github.com/spessasus/SpessaSynth (bundled copy used for browser & bridge audio)
+  Not committed to this git repository; fetched at build / first run / Release packaging.
+  MIDI Association, SoundFont, ASIO, ASIO4ALL, and other marks are property of their owners.
+  midide is not affiliated with them.

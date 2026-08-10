@@ -9,6 +9,7 @@ export const commonTranslations = {
     ktv: { en: "KTV chords", zh: "KTV 瀑布" },
     liveChord: { en: "Live Chord", zh: "和弦识别" },
     recorder: { en: "Recorder", zh: "录入" },
+    whistle: { en: "Whistle", zh: "口哨" },
   },
   ktv: {
     measureBeat: { en: "Bar {m}  Beat {b}", zh: "第{m}小节  第{b}拍" },

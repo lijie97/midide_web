@@ -22,6 +22,22 @@ export interface SourceEdit {
   insert: string;
 }
 
+/** 不经 CodeMirror 直接把编辑应用到文本(编辑器折叠时的兜底,不进 undo 历史) */
+export function applyEditsToSource(source: string, edits: SourceEdit[]): string {
+  const starts: number[] = [0];
+  for (let i = 0; i < source.length; i++) if (source[i] === "\n") starts.push(i + 1);
+  const off = (p: { line: number; col: number }) => {
+    const base = starts[Math.min(Math.max(p.line, 1), starts.length) - 1];
+    return Math.min(base + p.col, source.length);
+  };
+  const resolved = edits
+    .map((e) => ({ from: off(e.from), to: e.to ? off(e.to) : off(e.from), insert: e.insert }))
+    .sort((a, b) => b.from - a.from);
+  let out = source;
+  for (const e of resolved) out = out.slice(0, e.from) + e.insert + out.slice(e.to);
+  return out;
+}
+
 // ── 元数据:追加伴奏模式 ────────────────────────────────
 
 /** #CHORD_PATTERN 追加一个模式(无此行则在文件头补一行) */
@@ -160,6 +176,314 @@ export function insertPatternSwitchAtMeasure(
   }
   return null;
 }
+
+// ── 录入 grid:按拍读写和弦记号 ─────────────────────────
+
+const BEAT_EPS = 1e-3;
+
+/**
+ * 在指定拍写入/替换和弦记号(录入 grid 的写格)。
+ * - 该拍已有和弦 → 原地替换
+ * - 否则插到覆盖该拍的节奏 token 前(和弦从那个 token 起生效)
+ * - 超出曲尾 → null
+ */
+export function setChordAtBeat(source: string, beat: number, symbol: string): SourceEdit | null {
+  if (!symbol.trim()) return clearChordAtBeat(source, beat);
+  const { tokens } = lex(source);
+  const meta = metaOf(tokens);
+  const hits = walkTokens(tokens, meta.unitBeats, meta.beatsPerMeasure);
+
+  for (const h of hits) {
+    if (h.token.type === "chord" && Math.abs(h.beat - beat) < BEAT_EPS) {
+      return {
+        from: { line: h.token.span.line, col: h.token.span.colStart },
+        to: { line: h.token.span.line, col: h.token.span.colEnd },
+        insert: symbol.trim(),
+      };
+    }
+  }
+  for (const h of hits) {
+    const tok = h.token;
+    if (tok.type !== "note" && tok.type !== "rest") continue;
+    const dur = tokenBeats(tok.duration, tok.dots, meta.unitBeats);
+    if (beat + BEAT_EPS < h.beat || beat >= h.beat + dur - BEAT_EPS) continue;
+    return {
+      from: { line: tok.span.line, col: tok.span.colStart },
+      insert: `${symbol.trim()} `,
+    };
+  }
+  // 该拍不在任何节奏 token 里:「整小节和弦」(C |)或空小节(| |)。
+  // 把该小节按拍铺 0 重建,和弦落到准确的拍上。
+  return materializeChordInBareMeasure(source, hits, meta, beat, symbol.trim());
+}
+
+/** 无节奏内容的小节:铺每拍一个 0,保留原有和弦/切换记号,插入新和弦 */
+function materializeChordInBareMeasure(
+  source: string,
+  hits: MeasureWalkHit[],
+  meta: { unitBeats: number; beatsPerMeasure: number },
+  beat: number,
+  symbol: string,
+): SourceEdit | null {
+  const bpm = meta.beatsPerMeasure;
+  const mIdx = Math.floor(beat / bpm + BEAT_EPS) + 1;
+  const mStart = (mIdx - 1) * bpm;
+
+  const inMeasure = hits.filter(
+    (h) =>
+      h.measureIndex === mIdx &&
+      (h.token.type === "chord" || h.token.type === "patternSwitch"),
+  );
+  const hasRhythm = hits.some(
+    (h) => h.measureIndex === mIdx && (h.token.type === "note" || h.token.type === "rest"),
+  );
+  const closing = hits.find((h) => h.measureIndex === mIdx && h.token.type === "barline");
+  if (hasRhythm || !closing) return null;
+
+  const line = inMeasure[0]?.token.span.line ?? closing.token.span.line;
+  if (inMeasure.some((h) => h.token.span.line !== line) || closing.token.span.line !== line) {
+    return null;
+  }
+  const lines = source.split(/\r\n|\r|\n/);
+  const lineText = lines[line - 1] ?? "";
+
+  const switches = inMeasure
+    .filter((h) => h.token.type === "patternSwitch")
+    .map((h) => lineText.slice(h.token.span.colStart, h.token.span.colEnd));
+  const items = inMeasure
+    .filter((h) => h.token.type === "chord" && Math.abs(h.beat - beat) >= BEAT_EPS)
+    .map((h) => ({ beat: h.beat, text: lineText.slice(h.token.span.colStart, h.token.span.colEnd) }));
+  items.push({ beat, text: symbol });
+  items.sort((a, b) => a.beat - b.beat);
+
+  const parts: string[] = [...switches];
+  let cur = mStart;
+  for (const it of items) {
+    while (it.beat - cur > BEAT_EPS) {
+      parts.push("0");
+      cur += meta.unitBeats;
+    }
+    parts.push(it.text);
+  }
+  while (mStart + bpm - cur > BEAT_EPS) {
+    parts.push("0");
+    cur += meta.unitBeats;
+  }
+  const content = parts.join(" ");
+
+  if (inMeasure.length > 0) {
+    const colStart = Math.min(...inMeasure.map((h) => h.token.span.colStart));
+    const colEnd = Math.max(...inMeasure.map((h) => h.token.span.colEnd));
+    return { from: { line, col: colStart }, to: { line, col: colEnd }, insert: content };
+  }
+  const s = closing.token.span;
+  return { from: { line: s.line, col: s.colStart }, insert: `${content} ` };
+}
+
+/** 删除正好落在该拍的和弦记号(连带后面的空格) */
+export function clearChordAtBeat(source: string, beat: number): SourceEdit | null {
+  const { tokens } = lex(source);
+  const meta = metaOf(tokens);
+  const hits = walkTokens(tokens, meta.unitBeats, meta.beatsPerMeasure);
+  const lines = source.split(/\r\n|\r|\n/);
+
+  for (const h of hits) {
+    if (h.token.type !== "chord" || Math.abs(h.beat - beat) >= BEAT_EPS) continue;
+    const s = h.token.span;
+    const lineText = lines[s.line - 1] ?? "";
+    const colEnd = lineText[s.colEnd] === " " ? s.colEnd + 1 : s.colEnd;
+    return { from: { line: s.line, col: s.colStart }, to: { line: s.line, col: colEnd }, insert: "" };
+  }
+  return null;
+}
+
+/** 删除全部和弦记号(录入 grid「清空全部」) */
+export function clearAllChords(source: string): SourceEdit[] {
+  const { tokens } = lex(source);
+  const lines = source.split(/\r\n|\r|\n/);
+  const edits: SourceEdit[] = [];
+  for (const tok of tokens) {
+    if (tok.type !== "chord") continue;
+    const lineText = lines[tok.span.line - 1] ?? "";
+    const colEnd = lineText[tok.span.colEnd] === " " ? tok.span.colEnd + 1 : tok.span.colEnd;
+    edits.push({
+      from: { line: tok.span.line, col: tok.span.colStart },
+      to: { line: tok.span.line, col: colEnd },
+      insert: "",
+    });
+  }
+  return edits;
+}
+
+/** 在文末追加一行空小节(每拍一个 0,方便 grid 逐拍写和弦) */
+export function appendEmptyMeasuresRow(source: string, bars: number): SourceEdit {
+  const { tokens } = lex(source);
+  const meta = metaOf(tokens);
+  const beatsPerBar = Math.max(1, Math.round(meta.beatsPerMeasure / meta.unitBeats));
+  const bar = Array(beatsPerBar).fill("0").join(" ");
+  const row = Array(Math.max(1, bars)).fill(bar).join(" | ") + " |";
+  const lines = source.split(/\r\n|\r|\n/);
+  const lastLine = lines.length;
+  const lastCol = lines[lastLine - 1]?.length ?? 0;
+  const prefix = lastCol > 0 ? "\n" : "";
+  return { from: { line: lastLine, col: lastCol }, insert: `${prefix}${row}\n` };
+}
+
+// ── 旋律录制:整小节量化重写 ─────────────────────────────
+
+export interface RecordedNote {
+  /** 实际弹的 MIDI 音高(未反演 TRANSPOSE) */
+  midi: number;
+  /** 绝对拍(已吸附网格) */
+  startBeat: number;
+  durationBeats: number;
+}
+
+/** 时值后缀表(单位=UNIT 拍数),贪心分解;t=0.125 保证 16 分网格总能表达 */
+const DUR_SUFFIXES: [string, number][] = [
+  ["w", 4],
+  ["h.", 3],
+  ["h", 2],
+  [".", 1.5],
+  ["", 1],
+  ["e.", 0.75],
+  ["e", 0.5],
+  ["s.", 0.375],
+  ["s", 0.25],
+  ["t", 0.125],
+];
+
+function durationSuffixes(beats: number, unitBeats: number): string[] {
+  const parts: string[] = [];
+  let left = beats;
+  for (const [suffix, units] of DUR_SUFFIXES) {
+    const b = units * unitBeats;
+    while (left >= b - 1e-6) {
+      parts.push(suffix);
+      left -= b;
+    }
+  }
+  return parts;
+}
+
+/**
+ * 用录到的音重写一个小节(旋律录制的落盘单元):
+ * - 音符吸附网格后铺进小节,空隙补休止符
+ * - 原有和弦/伴奏切换记号按拍保留(落在音符中间的吸附到音符起点)
+ * - 没录到任何音则不动该小节(调用方负责跳过)
+ * 小节内容跨多行时放弃(返回 null)。
+ */
+export function writeMelodyMeasure(
+  source: string,
+  measureIndex: number,
+  notes: RecordedNote[],
+): SourceEdit | null {
+  const { tokens } = lex(source);
+  const meta = metaOf(tokens);
+  const hits = walkTokens(tokens, meta.unitBeats, meta.beatsPerMeasure);
+  const lines = source.split(/\r\n|\r|\n/);
+
+  const isMusic = (t: ScoreToken) =>
+    t.type === "note" || t.type === "rest" || t.type === "chord" || t.type === "patternSwitch";
+  const inMeasure = hits.filter((h) => h.measureIndex === measureIndex && isMusic(h.token));
+  const closing = hits.find((h) => h.measureIndex === measureIndex && h.token.type === "barline");
+  if (inMeasure.length === 0 && !closing) return null;
+
+  const line = inMeasure[0]?.token.span.line ?? closing!.token.span.line;
+  if (inMeasure.some((h) => h.token.span.line !== line)) return null;
+  const lineText = lines[line - 1] ?? "";
+  const sliceOf = (s: SourceSpan0) => lineText.slice(s.colStart, s.colEnd);
+
+  const measureStart = inMeasure[0]?.beat ?? closing!.beat;
+  const measureEnd = measureStart + meta.beatsPerMeasure;
+
+  // 裁剪到本小节 + 单声部去重叠(后起音截断前一个)
+  const segs = notes
+    .map((n) => ({
+      midi: n.midi,
+      start: Math.max(n.startBeat, measureStart),
+      end: Math.min(n.startBeat + n.durationBeats, measureEnd),
+      tieOut: n.startBeat + n.durationBeats > measureEnd + 1e-6,
+    }))
+    .filter((s) => s.end - s.start > 1e-6)
+    .sort((a, b) => a.start - b.start);
+  for (let i = 0; i + 1 < segs.length; i++) {
+    if (segs[i].end > segs[i + 1].start + 1e-6) {
+      segs[i].end = segs[i + 1].start;
+      segs[i].tieOut = false;
+    }
+  }
+  const clean = segs.filter((s) => s.end - s.start > 1e-6);
+
+  const chordQ = inMeasure
+    .filter((h) => h.token.type === "chord")
+    .map((h) => ({ beat: h.beat, text: sliceOf(h.token.span) }))
+    .sort((a, b) => a.beat - b.beat);
+  const switches = inMeasure
+    .filter((h) => h.token.type === "patternSwitch")
+    .map((h) => sliceOf(h.token.span));
+
+  const parts: string[] = [...switches];
+  let ci = 0;
+
+  /** 休止符逐单位拍填 0(不合并成 0h/0w),保持和弦格可精确落在任意拍 */
+  const pushRest = (from: number, to: number) => {
+    const u = meta.unitBeats;
+    let cur = from;
+    while (to - cur > 1e-6) {
+      const nextBoundary = Math.min(to, (Math.floor(cur / u + 1e-6) + 1) * u);
+      for (const p of durationSuffixes(nextBoundary - cur, u)) parts.push(`0${p}`);
+      cur = nextBoundary;
+    }
+  };
+  /** 补休止填缝,途中把和弦记号放到它自己的拍上 */
+  const emitRests = (from: number, to: number) => {
+    let cur = from;
+    while (ci < chordQ.length && chordQ[ci].beat < to - 1e-6) {
+      const cb = Math.max(cur, chordQ[ci].beat);
+      pushRest(cur, cb);
+      parts.push(chordQ[ci].text);
+      ci++;
+      cur = cb;
+    }
+    pushRest(cur, to);
+  };
+
+  let cursor = measureStart;
+  for (const s of clean) {
+    emitRests(cursor, s.start);
+    // 落在音符中间的和弦记号吸附到音符起点
+    while (ci < chordQ.length && chordQ[ci].beat < s.end - 1e-6) {
+      parts.push(chordQ[ci].text);
+      ci++;
+    }
+    const deg = midiToDegreeText(s.midi - meta.transpose, meta.key);
+    if (!deg) {
+      pushRest(s.start, s.end);
+      cursor = s.end;
+      continue;
+    }
+    const toks = durationSuffixes(s.end - s.start, meta.unitBeats).map((p) => `${deg}${p}`);
+    parts.push(toks.join("^ ") + (s.tieOut ? "^" : ""));
+    cursor = s.end;
+  }
+  emitRests(cursor, measureEnd);
+  while (ci < chordQ.length) {
+    parts.push(chordQ[ci].text);
+    ci++;
+  }
+
+  const content = parts.join(" ");
+  if (inMeasure.length > 0) {
+    const colStart = Math.min(...inMeasure.map((h) => h.token.span.colStart));
+    const colEnd = Math.max(...inMeasure.map((h) => h.token.span.colEnd));
+    return { from: { line, col: colStart }, to: { line, col: colEnd }, insert: content };
+  }
+  const s = closing!.token.span;
+  return { from: { line: s.line, col: s.colStart }, insert: `${content} ` };
+}
+
+type SourceSpan0 = { line: number; colStart: number; colEnd: number };
 
 // ── 补全休止符:欠拍小节补 0 ────────────────────────────
 
@@ -314,6 +638,28 @@ export function midiToDegreeText(midi: number, key: string): string | null {
 
   const octMarks = octaveShift > 0 ? "'".repeat(octaveShift) : ",".repeat(-octaveShift);
   return `${acc}${degree + 1}${octMarks}`;
+}
+
+/**
+ * 把音高吸附到调内大调音级(1 2 3 4 5 6 7,无升号)。
+ * 口哨录入时用:偏半音的吹法落成最近的调内音。
+ */
+export function snapMidiToKey(midi: number, key: string): number {
+  const root = NOTE2MIDI[normalizeKey(key)] ?? 60;
+  const baseOct = Math.floor((midi - root) / 12);
+  let best = root + baseOct * 12;
+  let bestDist = Infinity;
+  for (let oct = baseOct - 1; oct <= baseOct + 1; oct++) {
+    for (const iv of MAJOR_INTERVALS) {
+      const cand = root + oct * 12 + iv;
+      const d = Math.abs(cand - midi);
+      if (d < bestDist - 1e-9) {
+        bestDist = d;
+        best = cand;
+      }
+    }
+  }
+  return best;
 }
 
 function normalizeKey(key: string): string {
