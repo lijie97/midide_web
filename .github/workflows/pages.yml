@@ -20,14 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version comes from package.json "packageManager"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        # lockfile is committed; fail CI if out of sync
       - name: Fetch SoundFont into public/
         run: node scripts/fetch-soundfont.mjs --force
       - name: Build web
