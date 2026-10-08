@@ -49,11 +49,29 @@ pnpm build
 ## 仓库结构
 
 ```
-packages/core/   纯 TS 编译器（无 DOM）
-apps/web/        React IDE（Vite + CodeMirror 6 + zustand + SpessaSynth）
-midi_bridge/     可选 Windows SoundFont 出声（Python / PyInstaller exe）
-scripts/         fetch-soundfont.mjs
+packages/core/            纯 TS 编译器（无 DOM）
+packages/play-core/       纯 TS 调式、调内三和弦、按音持有（离线演奏）
+packages/audio-contract/  平台无关的音频 adapter 接口
+packages/audio-web/       离线 SF3 + SpessaSynth + 峰值限幅 AudioWorklet
+packages/play-ui-web/     共享 React DOM 触控演奏界面
+apps/web/                 React IDE（Vite + CodeMirror 6 + zustand + SpessaSynth）
+apps/play-web/            离线演奏 Web 入口（同一构建打进手机 App）
+apps/mobile/              React Native 0.76 壳（Android/iOS WebView）；用 npm，不在 pnpm workspace 内
+midi_bridge/              可选 Windows SoundFont 出声（Python / PyInstaller exe）
+scripts/                  fetch-soundfont.mjs；scripts/mobile/ 为离线演奏资源流水线
+docs/mobile/              离线手机版架构 / MVP / 检查记录
 ```
+
+### 离线演奏与手机 App
+
+```bash
+pnpm play:test        # play-core / play-ui-web / audio-web 单元测试（Node ≥ 22.18）
+pnpm play:dev         # http://127.0.0.1:5174
+pnpm bundle:mobile    # 构建 apps/play-web 并同步到 apps/mobile 的 android/ios
+pnpm mobile:install   # 在 apps/mobile 内 npm ci（React 18 / RN，与 Web 分开）
+```
+
+详见 [docs/mobile/README.zh-CN.md](./docs/mobile/README.zh-CN.md) 与 [apps/mobile/README.md](./apps/mobile/README.md)。
 
 ## 编译管线
 

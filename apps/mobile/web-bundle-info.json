@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1,
+  "builtFrom": "apps/play-web/dist/offline-assets.json"
+}

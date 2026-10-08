@@ -49,11 +49,29 @@ Publish a bridge build: push a tag `bridge-v0.1.0` (or run the **Release local b
 ## Repository layout
 
 ```
-packages/core/   Pure TS compiler (no DOM)
-apps/web/        React IDE (Vite + CodeMirror 6 + zustand + SpessaSynth)
-midi_bridge/     Optional Windows SoundFont sink (Python / PyInstaller exe)
-scripts/         fetch-soundfont.mjs
+packages/core/            Pure TS compiler (no DOM)
+packages/play-core/       Pure TS modes, diatonic triads, held-note ownership (offline play)
+packages/audio-contract/  Platform-neutral audio adapter interface
+packages/audio-web/       Offline SF3 + SpessaSynth + peak-limiter AudioWorklet
+packages/play-ui-web/     Shared React DOM touch play surface
+apps/web/                 React IDE (Vite + CodeMirror 6 + zustand + SpessaSynth)
+apps/play-web/            Offline play web app (same build is bundled into the phone app)
+apps/mobile/              React Native 0.76 shell (Android/iOS WebView); npm, NOT in the pnpm workspace
+midi_bridge/              Optional Windows SoundFont sink (Python / PyInstaller exe)
+scripts/                  fetch-soundfont.mjs; scripts/mobile/ = offline play asset pipeline
+docs/mobile/              Offline mobile architecture / MVP / audit notes (zh-CN)
 ```
+
+### Offline play & phone app
+
+```bash
+pnpm play:test        # unit tests for play-core / play-ui-web / audio-web (Node ≥ 22.18)
+pnpm play:dev         # http://127.0.0.1:5174
+pnpm bundle:mobile    # build apps/play-web and copy it into apps/mobile android/ios
+pnpm mobile:install   # npm ci inside apps/mobile (React 18 / RN, kept separate)
+```
+
+See [docs/mobile/README.zh-CN.md](./docs/mobile/README.zh-CN.md) and [apps/mobile/README.md](./apps/mobile/README.md).
 
 ## Compile pipeline
 
