@@ -17,7 +17,7 @@ pnpm test
 pnpm build
 ```
 
-Requires **Node.js ≥ 20** and **pnpm 9**.
+Requires **Node.js ≥ 22.18** and **pnpm 9** (`pnpm test` runs every package's tests; `pnpm test:core` only the compiler).
 
 ## Online demo (GitHub Pages)
 
@@ -65,7 +65,7 @@ docs/mobile/              Offline mobile architecture / MVP / audit notes (zh-CN
 ### Offline play & phone app
 
 ```bash
-pnpm play:test        # unit tests for play-core / play-ui-web / audio-web (Node ≥ 22.18)
+pnpm play:test        # unit tests for play-core / play-ui-web / audio-web
 pnpm play:dev         # http://127.0.0.1:5174
 pnpm bundle:mobile    # build apps/play-web and copy it into apps/mobile android/ios
 pnpm mobile:install   # npm ci inside apps/mobile (React 18 / RN, kept separate)

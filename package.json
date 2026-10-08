@@ -14,14 +14,14 @@
   },
   "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "pnpm --filter @midide/web dev",
     "build": "pnpm --filter @midide/core typecheck && pnpm --filter @midide/web build",
-    "test": "pnpm --filter @midide/core test",
+    "test": "pnpm -r --if-present test",
+    "test:core": "pnpm --filter @midide/core test",
     "fetch-sf": "node scripts/fetch-soundfont.mjs",
-    "test:all": "pnpm test && pnpm play:test",
     "typecheck": "pnpm -r --if-present typecheck",
     "play:test": "pnpm --filter @midide/play-core --filter @midide/play-ui-web --filter @midide/audio-web test",
     "play:typecheck": "pnpm --filter @midide/audio-contract --filter @midide/play-core --filter @midide/play-ui-web --filter @midide/audio-web --filter @midide/play-web typecheck",

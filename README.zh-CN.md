@@ -17,7 +17,7 @@ pnpm test
 pnpm build
 ```
 
-需要 **Node.js ≥ 20** 与 **pnpm 9**。
+需要 **Node.js ≥ 22.18** 与 **pnpm 9**（`pnpm test` 运行所有包的测试；`pnpm test:core` 仅编译器）。
 
 ## 在线演示（GitHub Pages）
 
@@ -65,7 +65,7 @@ docs/mobile/              离线手机版架构 / MVP / 检查记录
 ### 离线演奏与手机 App
 
 ```bash
-pnpm play:test        # play-core / play-ui-web / audio-web 单元测试（Node ≥ 22.18）
+pnpm play:test        # play-core / play-ui-web / audio-web 单元测试
 pnpm play:dev         # http://127.0.0.1:5174
 pnpm bundle:mobile    # 构建 apps/play-web 并同步到 apps/mobile 的 android/ios
 pnpm mobile:install   # 在 apps/mobile 内 npm ci（React 18 / RN，与 Web 分开）

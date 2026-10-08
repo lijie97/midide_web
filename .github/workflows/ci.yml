@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch pinned SoundFont (shared by the IDE and the offline play build)
+        run: node scripts/fetch-soundfont.mjs --force
+      - name: Typecheck all packages (IDE + play; superset of play:typecheck)
+        run: pnpm typecheck
+      - name: Test all packages (core + play; superset of play:test)
+        run: pnpm test
+      - name: Build web IDE (same command as the Pages deploy)
+        run: pnpm build
+      - name: Offline play / mobile web bundle (play:typecheck + vite build + offline asset check)
+        run: pnpm play:build
