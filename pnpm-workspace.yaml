@@ -1,3 +1,6 @@
 packages:
   - packages/*
   - apps/*
+  # React Native shell installs its own React 18 / RN toolchain with npm (see apps/mobile/README.md).
+  # Keep it out of the pnpm workspace so React 18 and the web apps' React 19 never mix.
+  - "!apps/mobile"

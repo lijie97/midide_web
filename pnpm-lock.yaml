@@ -6,7 +6,45 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      playwright-core:
+        specifier: 1.56.1
+        version: 1.56.1
+
+  apps/play-web:
+    dependencies:
+      '@midide/audio-web':
+        specifier: workspace:^
+        version: link:../../packages/audio-web
+      '@midide/play-ui-web':
+        specifier: workspace:^
+        version: link:../../packages/play-ui-web
+      react:
+        specifier: ^19.2.8
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.2.8)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.1.1
+        version: 26.1.1
+      '@types/react':
+        specifier: ^19.2.17
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.3(@types/react@19.2.17)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.4
+        version: 6.0.4(vite@8.1.5(@types/node@26.1.1))
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.1.5
+        version: 8.1.5(@types/node@26.1.1)
 
   apps/web:
     dependencies:
@@ -72,6 +110,28 @@ importers:
         specifier: ^8.1.5
         version: 8.1.5(@types/node@26.1.1)
 
+  packages/audio-contract:
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/audio-web:
+    dependencies:
+      '@midide/audio-contract':
+        specifier: workspace:^
+        version: link:../audio-contract
+      spessasynth_lib:
+        specifier: ^4.3.11
+        version: 4.3.11
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.1.5
+        version: 8.1.5(@types/node@26.1.1)
+
   packages/core:
     devDependencies:
       '@types/node':
@@ -83,6 +143,47 @@ importers:
       vitest:
         specifier: ^4.1.10
         version: 4.1.10(@types/node@26.1.1)(vite@8.1.5(@types/node@26.1.1))
+
+  packages/play-core:
+    dependencies:
+      '@midide/audio-contract':
+        specifier: workspace:^
+        version: link:../audio-contract
+    devDependencies:
+      '@midide/core':
+        specifier: workspace:^
+        version: link:../core
+      '@types/node':
+        specifier: ^26.1.1
+        version: 26.1.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.1.1)(vite@8.1.5(@types/node@26.1.1))
+
+  packages/play-ui-web:
+    dependencies:
+      '@midide/audio-contract':
+        specifier: workspace:^
+        version: link:../audio-contract
+      '@midide/play-core':
+        specifier: workspace:^
+        version: link:../play-core
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.17
+        version: 19.2.17
+      react:
+        specifier: ^19.2.8
+        version: 19.2.8
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.1.5
+        version: 8.1.5(@types/node@26.1.1)
 
 packages:
 
@@ -560,6 +661,11 @@ packages:
     resolution: {integrity: sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==}
     engines: {node: '>=12'}
 
+  playwright-core@1.56.1:
+    resolution: {integrity: sha512-hutraynyn31F+Bifme+Ps9Vq59hKuUCz7H1kDOcBs+2oGguKkWTU50bBWrtz34OUWmIwpBTWDxaRPXrIXkgvmQ==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   postcss@8.5.23:
     resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
     engines: {node: ^10 || ^12 || >=14}
@@ -591,11 +697,17 @@ packages:
   spessasynth_core@4.3.15:
     resolution: {integrity: sha512-EPHogsIWtq0505vQlei6rjcWzRjwtCM1Q/WLmrPgpfoLWJelsW0jhd59HjGYw4CmptWQDGhJlgh/R6RsJGMCHA==}
 
+  spessasynth_core@4.3.22:
+    resolution: {integrity: sha512-qP6NkcZLmTLIs9fCUh2IhZRkd3Junwu8ppD4K0l/0R+Lo4P48d4Rbe8YQ8RlEYyRKFz8HcPM75sXYVQLAb7k4A==}
+
   spessasynth_lib@4.3.11:
     resolution: {integrity: sha512-v7RmTEHVXpqk9RN/KrY700kfCMhdKt3ytCA1MFijkeJHNBjwRAbJMBohNncJggGLadGo8UouDMVNbp8bIbCpIg==}
 
   stackback@0.0.2:
     resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
+
+  stb-vorbis@0.0.6:
+    resolution: {integrity: sha512-CyvjJEGROIdnuZknwFvdOfMIO1ssUxO2OawsXCR3IlbJ8z2IMBjDe8FDxFJqBfLgf1ZOdqvoHAYx3Xk8q9rbbg==}
 
   std-env@4.2.0:
     resolution: {integrity: sha512-oCUKSupKTHX53EyjDtuZQ64pjLJ6yYCtpmEw0goYxtjG9KpbRe8KAsl2tBUGU9DyMcJ0RwJ8GqJAFzMXcXW1Rw==}
@@ -1111,6 +1223,8 @@ snapshots:
 
   picomatch@4.0.5: {}
 
+  playwright-core@1.56.1: {}
+
   postcss@8.5.23:
     dependencies:
       nanoid: 3.3.16
@@ -1153,11 +1267,17 @@ snapshots:
 
   spessasynth_core@4.3.15: {}
 
+  spessasynth_core@4.3.22:
+    dependencies:
+      stb-vorbis: 0.0.6
+
   spessasynth_lib@4.3.11:
     dependencies:
-      spessasynth_core: 4.3.15
+      spessasynth_core: 4.3.22
 
   stackback@0.0.2: {}
+
+  stb-vorbis@0.0.6: {}
 
   std-env@4.2.0: {}
 

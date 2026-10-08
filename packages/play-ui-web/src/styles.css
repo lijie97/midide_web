@@ -1,0 +1,89 @@
+:root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#edf0fa; background:#10131d; font-synthesis:none; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; }
+button, select, input { font:inherit; }
+button, select { -webkit-tap-highlight-color:transparent; }
+button { cursor:pointer; }
+button:disabled { cursor:default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #9df0d3; outline-offset:2px; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.midide-play { width:100%; max-width:1400px; height:100dvh; margin:auto; padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); display:flex; flex-direction:column; gap:6px; }
+.tonality-panel { display:flex; align-items:center; gap:6px; min-height:38px; flex-shrink:0; }
+.select-field { display:flex; min-width:0; }
+.select-field select { height:36px; border:1px solid #39415b; border-radius:8px; background:#22283b; color:#f1f4ff; padding:0 5px; font-size:13px; max-width:100%; }
+.select-field:first-of-type select { width:65px; }
+.mode-field select { width:140px; }
+.volume-control { display:flex; align-items:center; gap:6px; margin-left:auto; min-width:55px; }
+.volume-control svg { width:19px; height:19px; fill:none; stroke:#a5afc7; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; flex-shrink:0; }
+.volume-control input { width:clamp(55px,15vw,130px); min-width:35px; accent-color:#9df0d3; }
+.sound-status { display:flex; }
+.sound-status i { display:block; width:5px; height:5px; border-radius:50%; background:#6b7387; }
+.status-ready i { background:#9df0d3; }
+.status-loading i { background:#e6c884; }
+.status-error i { background:#ffaaa2; }
+.prepare-button,.panic-button { border:1px solid #39415b; background:#22283b; color:#dce4ff; width:36px; height:36px; padding:0; border-radius:8px; flex-shrink:0; font-size:14px; }
+.prepare-button[hidden] { display:none; }
+.panic-button { color:#a6afc6; font-size:12px; }
+.audio-error { margin:0; padding:6px 9px; font-size:12px; color:#ffbbb5; background:#38232c; border-radius:6px; }
+.performance { flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; user-select:none; -webkit-user-select:none; }
+.piano,.chord-row { touch-action:none; }
+.chord-section { flex-shrink:0; }
+.chord-row { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+.chord-button { min-height:48px; padding:5px 10px; display:flex; align-items:center; justify-content:center; gap:9px; border:1px solid #39415b; border-radius:8px; background:#252b40; color:#edf0fa; transition:background 50ms; }
+.chord-degree { color:#939fbe; font-size:11px; }
+.chord-button strong { font-size:22px; line-height:1; font-weight:550; white-space:nowrap; }
+.chord-button.is-playing { background:#9df0d3; border-color:#c9ffe8; color:#163d35; }
+.chord-button.is-playing .chord-degree { color:#426c5f; }
+.keyboard-section { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 28px; column-gap:5px; position:relative; }
+.octave-control { grid-column:2; grid-row:1; display:flex; flex-direction:column-reverse; align-items:center; justify-content:space-between; color:#8c97b0; font-size:10px; padding:1px 0; }
+.octave-control button { width:28px; height:30px; border-radius:6px; border:1px solid #39415b; color:#cdd5ed; background:#22283b; font-size:16px; padding:0; }
+.octave-control button:disabled { opacity:.35; }
+.piano { grid-column:1; grid-row:1; position:relative; min-height:70px; border-radius:7px; background:#090c14; padding:3px; }
+.white-keys { display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:2px; height:100%; }
+.piano-key { padding:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; border:0; border-radius:0 0 4px 4px; min-width:0; transition:background 50ms; }
+.white { height:100%; color:#7b8190; background:linear-gradient(#c2c7d1,#e0e3ea); padding-bottom:9px; box-shadow:inset 0 -3px 0 #9da5b5; }
+.white.in-scale { color:#205b4b; background:linear-gradient(#b8ebd8,#dcfff0); box-shadow:inset 0 -3px 0 #79bca4; }
+.white.is-playing { color:#152f42; background:#8acaff; box-shadow:inset 0 -3px 0 #578ec4; }
+.black-keys { position:absolute; inset:3px; pointer-events:none; }
+.black { position:absolute; top:0; width:calc(100% / 14 * .65); height:61%; transform:translateX(-50%); z-index:2; pointer-events:auto; color:#788197; background:linear-gradient(#30374c,#151a28); padding-bottom:7px; border:1px solid #0e1422; box-shadow:0 3px 3px #0005,inset 0 -3px 0 #080c17; }
+.black.in-scale { color:#caffea; background:linear-gradient(#397c68,#205143); border-color:#82cbb0; box-shadow:0 3px 3px #0005,inset 0 -3px 0 #143c30; }
+.black.is-playing { color:#fff; background:#447cb4; border-color:#b5dcff; box-shadow:inset 0 -3px 0 #2c5784; }
+.degree { font-size:13px; line-height:1; font-weight:600; }
+.in-scale .degree { width:22px; height:22px; border-radius:50%; background:#79bca438; display:grid; place-items:center; }
+.key-note { font-size:10px; white-space:nowrap; }
+.key-note small { margin-left:2px; font-size:8px; opacity:.55; }
+.black .degree { font-size:11px; }
+.black .key-note { font-size:9px; }
+.black.in-scale .degree { width:19px; height:19px; background:#80d3ad25; }
+.not-ready .piano,.not-ready .chord-row { opacity:.75; }
+@media(max-width:600px) {
+ .midide-play { padding:6px; gap:5px; }
+ .tonality-panel { gap:4px; }
+ .select-field:first-of-type select { width:51px; }
+ .mode-field select { width:103px; font-size:12px; }
+ .volume-control { gap:3px; min-width:40px; }
+ .volume-control input { width:55px; }
+ .volume-control svg { width:15px; }
+ .prepare-button,.panic-button { width:30px; }
+ .performance { gap:5px; }
+ .chord-row { gap:4px; }
+ .chord-button { min-height:49px; flex-direction:column; gap:5px; padding:5px 1px; }
+ .chord-button strong { font-size:17px; }
+ .chord-degree { font-size:9px; }
+ .keyboard-section { grid-template-columns:minmax(0,1fr) 23px; column-gap:3px; }
+ .octave-control button { width:23px; }
+ .white-keys { gap:1px; }
+ .black { width:calc(100% / 14 * .75); }
+ .degree { font-size:11px; }
+ .in-scale .degree { width:17px; height:17px; }
+ .key-note { font-size:8px; }
+ .key-note small { display:none; }
+ .black .key-note { font-size:7px; }
+ .black.in-scale .degree { width:14px; height:14px; font-size:9px; }
+}
+@media(max-height:370px) and (min-width:601px) {
+ .tonality-panel { min-height:32px; }
+ .select-field select,.prepare-button,.panic-button { height:32px; }
+ .chord-button { min-height:40px; }
+ .chord-button strong { font-size:20px; }
+}

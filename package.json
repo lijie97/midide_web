@@ -20,6 +20,21 @@
     "dev": "pnpm --filter @midide/web dev",
     "build": "pnpm --filter @midide/core typecheck && pnpm --filter @midide/web build",
     "test": "pnpm --filter @midide/core test",
-    "fetch-sf": "node scripts/fetch-soundfont.mjs"
+    "fetch-sf": "node scripts/fetch-soundfont.mjs",
+    "test:all": "pnpm test && pnpm play:test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "play:test": "pnpm --filter @midide/play-core --filter @midide/play-ui-web --filter @midide/audio-web test",
+    "play:typecheck": "pnpm --filter @midide/audio-contract --filter @midide/play-core --filter @midide/play-ui-web --filter @midide/audio-web --filter @midide/play-web typecheck",
+    "play:assets": "node scripts/fetch-soundfont.mjs && node scripts/mobile/prepare-assets.mjs",
+    "play:dev": "pnpm play:assets && pnpm --filter @midide/play-web dev",
+    "play:build": "pnpm play:assets && pnpm play:typecheck && pnpm --filter @midide/play-web build && node scripts/mobile/verify-offline-build.mjs",
+    "play:preview": "pnpm --filter @midide/play-web preview --port 4173",
+    "play:test:browser": "node scripts/mobile/browser-smoke.mjs",
+    "bundle:mobile": "pnpm play:build && node scripts/mobile/copy-mobile-assets.mjs",
+    "mobile:install": "npm --prefix apps/mobile ci",
+    "mobile:typecheck": "npm --prefix apps/mobile run typecheck"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
   }
 }
