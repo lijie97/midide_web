@@ -48,4 +48,4 @@ failure. `dispose()` cancels pending work, destroys synth resources, disconnects
 nodes, closes the limiter port and context, and is idempotent. A disposed adapter
 cannot be reused. Bank switching currently requires a fresh adapter.
 
-Run `node --test packages/audio-web/test/*.test.mjs` on Node 22.18+.
+Run `pnpm --filter @midide/audio-web test` (node --test) on Node 22.18+.

@@ -1,5 +1,5 @@
-import { MODE_INTERVALS } from "@midide/play-core";
-import type { Mode } from "@midide/play-core";
+import { MODE_INTERVALS } from "@midide/core";
+import type { Mode } from "@midide/core";
 
 export const ROOT_OPTIONS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
 export const PREFERENCES_KEY = "midide.play.preferences.v1";

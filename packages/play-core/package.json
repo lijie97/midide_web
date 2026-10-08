@@ -4,18 +4,21 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "test": "node --test test/*.test.mjs && vitest run",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@midide/audio-contract": "workspace:^"
+    "@midide/audio-contract": "workspace:^",
+    "@midide/core": "workspace:^"
   },
   "devDependencies": {
-    "@midide/core": "workspace:^",
     "@types/node": "^26.1.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"
-  }
+  },
+  "description": "Held-note ownership for the midide offline play surface (modes/triads live in @midide/core)"
 }

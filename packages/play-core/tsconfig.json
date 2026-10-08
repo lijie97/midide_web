@@ -1,9 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // Sources use explicit .ts extensions so `node --test` can run them via type stripping.
     "allowImportingTsExtensions": true,
+    // @midide/core's MIDI encoder uses the global TextEncoder (same setting as packages/core).
     "types": ["node"]
   },
-  "include": ["src", "test/**/*.ts"]
+  "include": ["src"]
 }

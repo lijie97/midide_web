@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import type { AudioAdapter, BundledSoundBank } from "@midide/audio-contract";
-import { chordRow, makeScale } from "@midide/play-core";
-import type { Mode } from "@midide/play-core";
+import { chordRow, makeScale } from "@midide/core";
+import type { Mode } from "@midide/core";
 import { PointerNotes } from "./pointer-notes.ts";
 import { ROOT_OPTIONS, readPlayPreferences, writePlayPreferences } from "./preferences.ts";
 import "./styles.css";

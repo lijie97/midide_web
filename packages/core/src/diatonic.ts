@@ -1,3 +1,8 @@
+/**
+ * 七种自然调式、按调式字母拼写的音阶与调内三和弦推导(I IIm IIIm IV V VIm …)。
+ * 由离线演奏(@midide/play-core / @midide/play-ui-web)与 IDE 共用;品质由音程实际推导,
+ * 而不是按大调套用。MIDI 约定与本包一致:C4 = 60,tonicOctave 4 即 C4。
+ */
 /** Seven diatonic modes; harmonic/melodic minor need their own explicit definitions later. */
 export const MODE_INTERVALS = {
   ionian: [0, 2, 4, 5, 7, 9, 11],

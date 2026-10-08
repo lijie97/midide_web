@@ -49,8 +49,8 @@ pnpm build
 ## 仓库结构
 
 ```
-packages/core/            纯 TS 编译器（无 DOM）
-packages/play-core/       纯 TS 调式、调内三和弦、按音持有（离线演奏）
+packages/core/            纯 TS 编译器 + 调式/调内三和弦（无 DOM）
+packages/play-core/       离线演奏的按音持有状态（调式/三和弦在 @midide/core）
 packages/audio-contract/  平台无关的音频 adapter 接口
 packages/audio-web/       离线 SF3 + SpessaSynth + 峰值限幅 AudioWorklet
 packages/play-ui-web/     共享 React DOM 触控演奏界面

@@ -149,10 +149,10 @@ importers:
       '@midide/audio-contract':
         specifier: workspace:^
         version: link:../audio-contract
-    devDependencies:
       '@midide/core':
         specifier: workspace:^
         version: link:../core
+    devDependencies:
       '@types/node':
         specifier: ^26.1.1
         version: 26.1.1
@@ -168,6 +168,9 @@ importers:
       '@midide/audio-contract':
         specifier: workspace:^
         version: link:../audio-contract
+      '@midide/core':
+        specifier: workspace:^
+        version: link:../core
       '@midide/play-core':
         specifier: workspace:^
         version: link:../play-core
@@ -184,6 +187,9 @@ importers:
       vite:
         specifier: ^8.1.5
         version: 8.1.5(@types/node@26.1.1)
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.1.1)(vite@8.1.5(@types/node@26.1.1))
 
 packages:
 

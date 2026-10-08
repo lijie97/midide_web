@@ -8,7 +8,8 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| [packages/play-core](../../packages/play-core/src/index.ts) | 纯 TS 调式、和弦与音符持有状态，可迁回原 monorepo |
+| [packages/core](../../packages/core/src/diatonic.ts) | 调式、调内三和弦（与 IDE 共用） |
+| [packages/play-core](../../packages/play-core/src/index.ts) | 按音持有状态（HeldNotes） |
 | [packages/play-ui-web](../../packages/play-ui-web/README.md) | 共享 React DOM 演奏界面与触摸输入 |
 | [packages/audio-contract](../../packages/audio-contract/src/index.ts) | 异步准备、同步演奏的平台接口 |
 | [packages/audio-web](../../packages/audio-web/README.md) | 离线 SF3 校验、SpessaSynth 与限幅 Worklet |

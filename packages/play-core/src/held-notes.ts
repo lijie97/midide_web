@@ -1,5 +1,5 @@
 import type { NoteSink } from "@midide/audio-contract";
-import { assertMidi } from "./theory.ts";
+import { assertMidi } from "@midide/core";
 
 /**
  * Each finger/chord button owns a set of notes. Overlapping notes remain sounding

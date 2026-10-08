@@ -49,8 +49,8 @@ Publish a bridge build: push a tag `bridge-v0.1.0` (or run the **Release local b
 ## Repository layout
 
 ```
-packages/core/            Pure TS compiler (no DOM)
-packages/play-core/       Pure TS modes, diatonic triads, held-note ownership (offline play)
+packages/core/            Pure TS compiler + modes/diatonic triads (no DOM)
+packages/play-core/       Held-note ownership for offline play (modes/triads live in @midide/core)
 packages/audio-contract/  Platform-neutral audio adapter interface
 packages/audio-web/       Offline SF3 + SpessaSynth + peak-limiter AudioWorklet
 packages/play-ui-web/     Shared React DOM touch play surface

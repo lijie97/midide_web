@@ -1,4 +1,4 @@
-> 迁移说明：本方案写于独立原型阶段；代码现已并入本仓库，目录与脚本对应关系见 [README.zh-CN.md](./README.zh-CN.md)。
+> 迁移说明：本方案写于独立原型阶段；代码现已并入本仓库，目录与脚本对应关系见 [README.zh-CN.md](./README.zh-CN.md)。调式/调内三和弦推导已并入 `@midide/core`（`packages/core/src/diatonic.ts`），`@midide/play-core` 只保留按音持有状态。
 
 # midide 手机离线版架构方案
 

@@ -16,6 +16,8 @@ export {
 } from "./chordDetection";
 export type { DetectedChord, ChordPattern } from "./chordDetection";
 export { midiToPitchName, clampMidi } from "./pitch";
+export { MODE_INTERVALS, assertMidi, makeScale, deriveTriads, chordRow } from "./diatonic";
+export type { Mode, TriadQuality, Tonality, ScaleNote, DiatonicTriad } from "./diatonic";
 export { encodeMidi } from "./midi/encoder";
 export type { EncodeOptions } from "./midi/encoder";
 export { createPattern, knownPatternNames } from "./patterns";

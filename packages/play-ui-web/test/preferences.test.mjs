@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readPlayPreferences, writePlayPreferences, PREFERENCES_KEY } from '../src/preferences.ts';
 const defaults = {schemaVersion:1,tonic:'C',mode:'ionian',octaves:[4,3],volume:0.7};
