@@ -32,7 +32,9 @@
     "play:test:browser": "node scripts/mobile/browser-smoke.mjs",
     "bundle:mobile": "pnpm play:build && node scripts/mobile/copy-mobile-assets.mjs",
     "mobile:install": "npm --prefix apps/mobile ci",
-    "mobile:typecheck": "npm --prefix apps/mobile run typecheck"
+    "mobile:typecheck": "npm --prefix apps/mobile run typecheck",
+    "chords:build": "pnpm --filter @midide/chord-listener build",
+    "chords": "pnpm -s chords:build && node apps/chord-listener/dist/cli.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

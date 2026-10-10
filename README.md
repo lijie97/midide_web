@@ -57,6 +57,7 @@ packages/play-ui-web/     Shared React DOM touch play surface
 apps/web/                 React IDE (Vite + CodeMirror 6 + zustand + SpessaSynth)
 apps/play-web/            Offline play web app (same build is bundled into the phone app)
 apps/mobile/              React Native 0.76 shell (Android/iOS WebView); npm, NOT in the pnpm workspace
+apps/chord-listener/      macOS tool: live chord of the audio playing on the Mac (`pnpm chords`)
 midi_bridge/              Optional Windows SoundFont sink (Python / PyInstaller exe)
 scripts/                  fetch-soundfont.mjs; scripts/mobile/ = offline play asset pipeline
 docs/mobile/              Offline mobile architecture / MVP / audit notes (zh-CN)
