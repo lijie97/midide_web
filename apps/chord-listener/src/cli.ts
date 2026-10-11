@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ChordTracker, type ChordUpdate, type TrackerOptions } from "./tracker";
-import type { Spelling } from "./chords";
+import { rootName, type Spelling } from "./chords";
 import { readWav, writeWav } from "./wav";
 import { allTestChords, layout, renderAdditive, renderSoundFont } from "./testAudio";
 import { evaluate } from "./evaluate";
@@ -24,6 +24,7 @@ const SAMPLE_RATE = 24000;
 
 interface CliOptions {
   file?: string;
+  stdin: boolean;
   selfTest: boolean;
   saveTestAudio?: string;
   json: boolean;
@@ -36,6 +37,7 @@ function usage(): never {
   console.log(`用法：
   pnpm chords [选项]                  读取系统音频输出，和弦变化时打印一行
   pnpm chords --file <音频文件> [选项]  分析文件（WAV 直接读取；mp3/m4a 等先用 afconvert 转换）
+  pnpm chords --stdin                从标准输入读取 24 kHz 单声道 float32 PCM（供 macOS 浮窗 App 使用）
   pnpm chords --self-test [--save-test-audio <目录>]  用合成音频和音源渲染的已知和弦汇总准确率
 
 选项：
@@ -55,13 +57,14 @@ function usage(): never {
 }
 
 function parseArgs(argv: string[]): CliOptions {
-  const o: CliOptions = { selfTest: false, json: false, verbose: false, spelling: "common", tracker: {} };
+  const o: CliOptions = { stdin: false, selfTest: false, json: false, verbose: false, spelling: "common", tracker: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const num = () => { const v = Number(argv[++i]); if (!Number.isFinite(v)) throw new Error(`${a} 需要数字`); return v; };
     switch (a) {
       case "--": break;
       case "--file": o.file = argv[++i]; break;
+      case "--stdin": o.stdin = true; break;
       case "--self-test": o.selfTest = true; break;
       case "--save-test-audio": o.saveTestAudio = argv[++i]; break;
       case "--json": o.json = true; break;
@@ -88,7 +91,7 @@ function attachOutput(tracker: ChordTracker, o: CliOptions, live: boolean) {
   const tty = live && process.stdout.isTTY && !o.json && !o.verbose;
   const print = (u: ChordUpdate) => {
     if (o.json) {
-      console.log(JSON.stringify({ time: +u.time.toFixed(2), chord: u.chord?.name ?? null, pitchClasses: u.chord?.pitchClasses ?? [], score: u.chord ? +u.chord.score.toFixed(3) : null, levelDb: +u.levelDb.toFixed(1) }));
+      console.log(JSON.stringify({ time: +u.time.toFixed(2), chord: u.chord?.name ?? null, pitchClasses: u.chord?.pitchClasses ?? [], notes: (u.chord?.pitchClasses ?? []).map(pc => rootName(pc, o.spelling)), score: u.chord ? +u.chord.score.toFixed(3) : null, levelDb: +u.levelDb.toFixed(1) }));
     } else {
       const name = u.chord?.name ?? "—（无和弦/静音）";
       const line = `${clock(u.time)}  ${name.padEnd(8)}${u.chord ? `  得分 ${u.chord.score.toFixed(2)}` : ""}`;
@@ -125,20 +128,32 @@ function runFile(o: CliOptions) {
   tracker.push(audio.samples);
 }
 
-function runLive(o: CliOptions) {
-  if (!existsSync(captureBinary)) throw new Error(`缺少采集程序 ${captureBinary}，请先运行 pnpm chords:build`);
-  const tracker = new ChordTracker({ sampleRate: SAMPLE_RATE, spelling: o.spelling, ...o.tracker });
-  attachOutput(tracker, o, true);
-  const child = spawn(captureBinary, ["--sample-rate", String(SAMPLE_RATE)], { stdio: ["ignore", "pipe", "pipe"] });
+/** 把任意切分的字节流按 4 字节对齐成 float32 样本，交给识别器。 */
+function pcmReader(tracker: ChordTracker) {
   let leftover = Buffer.alloc(0);
-  child.stdout.on("data", (chunk: Buffer) => {
+  return (chunk: Buffer) => {
     const data = leftover.length ? Buffer.concat([leftover, chunk]) : chunk;
     const usable = data.length - (data.length % 4);
     const aligned = new Float32Array(usable / 4);
     for (let i = 0; i < aligned.length; i++) aligned[i] = data.readFloatLE(i * 4);
     leftover = Buffer.from(data.subarray(usable));
     tracker.push(aligned);
-  });
+  };
+}
+
+function runStdin(o: CliOptions) {
+  const tracker = new ChordTracker({ sampleRate: SAMPLE_RATE, spelling: o.spelling, ...o.tracker });
+  attachOutput(tracker, o, false);
+  process.stdin.on("data", pcmReader(tracker));
+  process.stdin.on("end", () => process.exit(0));
+}
+
+function runLive(o: CliOptions) {
+  if (!existsSync(captureBinary)) throw new Error(`缺少采集程序 ${captureBinary}，请先运行 pnpm chords:build`);
+  const tracker = new ChordTracker({ sampleRate: SAMPLE_RATE, spelling: o.spelling, ...o.tracker });
+  attachOutput(tracker, o, true);
+  const child = spawn(captureBinary, ["--sample-rate", String(SAMPLE_RATE)], { stdio: ["ignore", "pipe", "pipe"] });
+  child.stdout.on("data", pcmReader(tracker));
   child.stderr.on("data", (chunk: Buffer) => {
     const text = chunk.toString().trim();
     if (text.startsWith("ready")) { if (!o.json) console.error("正在读取系统音频输出（Ctrl+C 结束）…"); }
@@ -178,6 +193,7 @@ async function main() {
   const o = parseArgs(process.argv.slice(2));
   if (o.selfTest) await runSelfTest(o);
   else if (o.file) runFile(o);
+  else if (o.stdin) runStdin(o);
   else runLive(o);
 }
 

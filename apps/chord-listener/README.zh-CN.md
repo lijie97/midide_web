@@ -1,10 +1,31 @@
 # chord-listener：显示 Mac 正在播放的和弦
 
-读取 Mac 的系统音频输出（Spotify、浏览器、播放器等任何正在播放的声音），实时判断当前和弦，在终端里打印和弦名。也可以分析音频文件。
+读取 Mac 的系统音频输出（Spotify、浏览器、播放器等任何正在播放的声音），实时判断当前和弦。有两种显示方式：
+
+- **浮窗 App**：屏幕上一个置顶的半透明小窗，用金色大字显示当前和弦（配色与字体取自 midide 的实时和弦面板）。
+- **终端**：和弦变化时打印一行，也可以分析音频文件。
 
 和弦名与 midide 一致：和弦品质、后缀和音名直接取自 `@midide/core` 的 `CHORD_PATTERNS` 与 `NOTE_NAMES_SHARP` / `NOTE_NAMES_FLAT`。
 
-## 运行
+## 浮窗 App
+
+```bash
+pnpm chords:app      # 编译并生成 ~/Applications/MidideChords.app，然后打开
+```
+
+之后也可以在 Finder 的“应用程序”（用户目录下的 Applications）或聚焦搜索里直接打开 MidideChords，不需要终端。
+
+浮窗的行为：
+
+- 当前和弦用金色（#ffd76a）大字显示，下方是组成音；和弦变化时淡入淡出。
+- 无和弦或静音时显示灰色的“—”。
+- 浮窗置顶，出现在所有桌面（Space），全屏 App 之上也能看到。
+- 左键拖动浮窗，位置会记住；右键弹出菜单。
+- 菜单栏的 ♪ 图标显示当前和弦，菜单里可以：开关鼠标穿透（开启后点击会透过浮窗，拖动和右键也失效，需要从菜单栏关闭）、显示或隐藏浮窗、把浮窗移回屏幕上方中间、退出。
+
+App 内部结构：`MidideChords` 是 Swift 程序，负责读取系统音频和显示浮窗；它启动 `node cli.mjs --stdin --json`（与终端版同一个识别程序），通过标准输入传送音频样本，读取每次和弦变化的 JSON。因此需要本机安装 Node.js 22.18 以上；构建时会把 `node` 的路径写进 App 的 `Resources/config.json`。
+
+## 终端
 
 需要 macOS 13 以上、Xcode 命令行工具（`swift`）、Node.js 22.18 以上。在仓库根目录：
 
@@ -29,6 +50,16 @@ pnpm chords --help                  # 全部选项
 ```
 
 ## 权限
+
+### 浮窗 App
+
+权限属于 MidideChords 本身。第一次打开时 macOS 会请求“屏幕与系统录音”权限；在“系统设置 → 隐私与安全性 → 屏幕与系统录音”中允许 MidideChords 后，浮窗会在几秒内自动开始读取，不需要重新打开。
+
+App 使用临时签名（ad-hoc），每次重新构建（`pnpm chords:app`）后签名会变，macOS 会把它当作新的 App，需要在同一设置页重新允许一次（如果列表里已有旧的 MidideChords，先用“−”删除再允许）。
+
+不要用已吊销的开发者证书签名：用已吊销证书签名的 App 会被 macOS 判为“包含恶意软件”并移到废纸篓。构建脚本默认不使用证书；设置 `CHORD_APP_SIGN_IDENTITY` 指定证书时，脚本会先检查证书是否有效，无效时改用临时签名。
+
+### 终端
 
 读取系统音频使用 ScreenCaptureKit，系统要求“屏幕与系统录音”权限。第一次运行时 macOS 会弹出授权请求；如果没有弹出或被拒绝，命令会报错退出。处理方法：
 
@@ -68,13 +99,16 @@ pnpm chords --help                  # 全部选项
 - 有鼓、人声和贝斯的完整歌曲中，旋律音和打击乐会降低准确率；和弦变化很快（每拍一换）时，0.5 s 的确认时间会让输出滞后或跳过短和弦。
 - 只匹配上述 11 种品质；6、9、11、13、add9 等和弦会被判为最接近的三和弦或七和弦。
 - 读取的是整个系统音频输出，同时播放的多个来源会混在一起。
-- 目前只有终端输出，没有菜单栏或网页界面。
+- 浮窗 App 依赖本机的 Node.js；移动或卸载 node 后需要重新运行 `pnpm chords:app`。
 
 ## 目录
 
 ```
-swift/                 采集程序 system-audio-capture（SwiftPM，ScreenCaptureKit）
-src/cli.ts             命令行入口：系统音频、音频文件、准确率测试
+swift/Sources/SystemAudioCapture/   读取系统音频（ScreenCaptureKit），命令行程序与浮窗 App 共用
+swift/Sources/system-audio-capture/ 命令行采集程序：音频样本写到标准输出
+swift/Sources/chord-listener-app/   浮窗 App（AppKit + SwiftUI）
+scripts/build-app.sh   生成、签名并安装 MidideChords.app
+src/cli.ts             命令行入口：系统音频、音频文件、标准输入、准确率测试
 src/chroma.ts          FFT 与音级能量
 src/chords.ts          和弦模板与匹配（品质与音名来自 @midide/core）
 src/tracker.ts         分帧、平滑、和弦变化判断

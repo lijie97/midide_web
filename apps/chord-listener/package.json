@@ -14,7 +14,8 @@
     "build": "pnpm build:capture && pnpm build:cli",
     "start": "node dist/cli.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:app": "sh scripts/build-app.sh"
   },
   "dependencies": {
     "@midide/core": "workspace:^",

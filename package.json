@@ -34,7 +34,8 @@
     "mobile:install": "npm --prefix apps/mobile ci",
     "mobile:typecheck": "npm --prefix apps/mobile run typecheck",
     "chords:build": "pnpm --filter @midide/chord-listener build",
-    "chords": "pnpm -s chords:build && node apps/chord-listener/dist/cli.mjs"
+    "chords": "pnpm -s chords:build && node apps/chord-listener/dist/cli.mjs",
+    "chords:app": "pnpm --filter @midide/chord-listener -s build:app && open \"$HOME/Applications/MidideChords.app\""
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

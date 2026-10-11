@@ -1,0 +1,61 @@
+#!/bin/sh
+# 生成 macOS 浮窗 App：build/MidideChords.app，并复制到 ~/Applications。
+# 签名：默认用临时签名（ad-hoc，codesign -s -）。本机构建的 App 没有隔离属性，Gatekeeper 不会联网检查。
+# 代价是每次重新构建后 cdhash 改变，需要在“屏幕与系统录音”里重新允许一次。
+# 可用 CHORD_APP_SIGN_IDENTITY 指定证书；脚本会先检查证书是否被吊销——用已吊销证书签名的 App
+# 会被 macOS 当作恶意软件移到废纸篓。
+set -eu
+cd "$(dirname "$0")/.."
+APP_NAME="MidideChords"
+BUNDLE_ID="com.lijie97.midide.chords"
+OUT="build/$APP_NAME.app"
+INSTALL_DIR="$HOME/Applications"
+
+swift build -c release --package-path swift --quiet 1>&2
+./node_modules/.bin/vite build --logLevel warn
+
+rm -rf "$OUT"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
+cp swift/.build/release/chord-listener-app "$OUT/Contents/MacOS/$APP_NAME"
+cp dist/cli.mjs "$OUT/Contents/Resources/cli.mjs"
+NODE_PATH="$(command -v node)"
+printf '{ "node": "%s" }\n' "$NODE_PATH" > "$OUT/Contents/Resources/config.json"
+cat > "$OUT/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+  <key>CFBundleName</key><string>$APP_NAME</string>
+  <key>CFBundleDisplayName</key><string>midide 和弦</string>
+  <key>CFBundleExecutable</key><string>$APP_NAME</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+
+IDENTITY="${CHORD_APP_SIGN_IDENTITY:--}"
+if [ "$IDENTITY" != "-" ]; then
+  CERT="$(mktemp)"
+  security find-certificate -c "$IDENTITY" -p > "$CERT" 2>/dev/null || true
+  if ! security verify-cert -c "$CERT" -p codeSign -R ocsp >/dev/null 2>&1; then
+    echo "证书“$IDENTITY”无效或已被吊销，改用临时签名" 1>&2
+    IDENTITY="-"
+  fi
+  rm -f "$CERT"
+fi
+codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$OUT"
+codesign --verify --strict "$OUT"
+echo "签名：$IDENTITY" 1>&2
+
+# 替换正在运行的旧版本
+pkill -x "$APP_NAME" 2>/dev/null || true
+mkdir -p "$INSTALL_DIR"
+rm -rf "$INSTALL_DIR/$APP_NAME.app"
+cp -R "$OUT" "$INSTALL_DIR/"
+echo "已生成 $INSTALL_DIR/$APP_NAME.app" 1>&2
