@@ -34,6 +34,8 @@ func chordFont(size: CGFloat) -> Font {
 final class ChordModel: ObservableObject {
     @Published var chord: String?
     @Published var notes: [String] = []
+    /** 短暂提示（启动、缺少权限），约 2–4 秒后自动消失。 */
+    @Published var toast: String?
 }
 
 struct ChordUpdate: Decodable {
@@ -116,6 +118,16 @@ struct ChordView: View {
     var body: some View {
         VStack(spacing: 2) {
             ZStack {
+                if model.chord == nil, let toast = model.toast {
+                    Text(toast)
+                        .font(.system(size: 22, weight: .semibold))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.midideGold)
+                        .shadow(color: .black.opacity(0.8), radius: 1, x: 0, y: 1)
+                        .shadow(color: .black.opacity(0.5), radius: 5)
+                        .opacity(0.7)
+                        .transition(.opacity)
+                }
                 if let chord = model.chord {
                     Text(chord)
                         .font(chordFont(size: 76))
@@ -143,6 +155,7 @@ struct ChordView: View {
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.25), value: model.chord)
+        .animation(.easeInOut(duration: 0.4), value: model.toast)
     }
 }
 
@@ -167,6 +180,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var statusLine: NSMenuItem!
     var clickThroughItem: NSMenuItem!
     var retryTimer: Timer?
+    var toastTimer: Timer?
+    var rightClickMonitor: Any?
+    var shownPermissionToast = false
     var capturing = false
     let defaults = UserDefaults.standard
     // 电平统计（采集队列上更新，主线程读取）
@@ -181,7 +197,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        // 只允许一个实例：已有实例在运行时激活它，然后退出。
+        let me = NSRunningApplication.current
+        if let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .first(where: { $0.processIdentifier != me.processIdentifier }) {
+            other.activate()
+            exit(0)
+        }
+        // 显示在 Dock 中：右键 Dock 图标可“退出”。
+        NSApp.setActivationPolicy(.regular)
+        buildMainMenu()
         ProcessInfo.processInfo.disableAutomaticTermination("持续显示当前和弦")
         buildPanel()
         buildStatusItem()
@@ -193,9 +218,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             setStatus("预览模式")
             return
         }
+        showToast("\(appName) 已启动", seconds: 2)
+        installRightClickMonitor()
         startAnalyzer()
         startCapture()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.reportLevel() }
+    }
+
+    /** 点击 Dock 图标时：重新显示和弦文字，并短暂提示正在运行。 */
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        panel.orderFrontRegardless()
+        showToast(capturing ? "\(appName) 正在运行" : (statusLine?.title ?? appName), seconds: 2)
+        return false
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? { makeMenu(includeQuit: false) }
+
+    private func buildMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "退出 \(appName)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        NSApp.mainMenu = main
+    }
+
+    func showToast(_ text: String, seconds: TimeInterval) {
+        model.toast = text
+        toastTimer?.invalidate()
+        toastTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in self?.model.toast = nil }
+    }
+
+    /**
+     * 鼠标穿透时窗口收不到点击；用全局事件监视器捕获文字区域内的右键，弹出菜单。
+     * 全局监视鼠标事件不需要“辅助功能”权限，但这次右键同时也会传给下面的窗口。
+     */
+    private func installRightClickMonitor() {
+        rightClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .rightMouseDown) { [weak self] _ in
+            guard let self, self.clickThrough, self.panel.isVisible,
+                  self.model.chord != nil || self.model.toast != nil else { return }
+            let point = NSEvent.mouseLocation
+            guard self.panel.frame.insetBy(dx: 40, dy: 20).contains(point) else { return }
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+                self.makeMenu().popUp(positioning: nil, at: point, in: nil)
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -232,7 +301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
     }
 
-    private func makeMenu(main: Bool = false) -> NSMenu {
+    private func makeMenu(main: Bool = false, includeQuit: Bool = true) -> NSMenu {
         let menu = NSMenu()
         if main {
             statusLine = NSMenuItem(title: "正在启动…", action: nil, keyEquivalent: "")
@@ -254,6 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let settings = NSMenuItem(title: "打开“屏幕与系统录音”设置…", action: #selector(openPrivacySettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
+        guard includeQuit else { return menu }   // Dock 菜单自带“退出”
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "退出 \(appName)", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
@@ -335,6 +405,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let nsError = error as NSError
                 NSLog("capture failed: %@ %ld", nsError.domain, nsError.code)
                 if nsError.code == -3801 {
+                    if !shownPermissionToast {
+                        shownPermissionToast = true
+                        showToast("没有“屏幕与系统录音”权限\n请在系统设置中允许 \(appName)", seconds: 4)
+                    }
                     setStatus("没有“屏幕与系统录音”权限：请在系统设置中允许 \(appName)；已允许仍无效时，先删除列表里的 \(appName) 再重新允许，然后退出并重新打开", problem: true)
                 } else {
                     setStatus("无法读取系统音频：\(nsError.localizedDescription)", problem: true)
