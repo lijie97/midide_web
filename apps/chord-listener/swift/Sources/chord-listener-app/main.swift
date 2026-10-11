@@ -1,4 +1,4 @@
-// midide 和弦浮窗：读取系统音频输出，在屏幕上用金色大字显示当前和弦。
+// MidideChords：读取系统音频输出，在屏幕上用金色大字显示当前和弦（没有窗口背景）。
 // 采集在本 App 内完成（ScreenCaptureKit），样本通过标准输入交给 node 识别程序（dist/cli.mjs --stdin --json），
 // 识别逻辑只有 TypeScript 一份，和弦名与 midide（@midide/core）一致。
 import AppKit
@@ -6,7 +6,7 @@ import SwiftUI
 import CoreGraphics
 import SystemAudioCapture
 
-let appName = "midide 和弦"
+let appName = "MidideChords"
 
 // MARK: - 配色（取自 apps/web/src/styles.css 的实时和弦面板）
 
@@ -34,7 +34,6 @@ func chordFont(size: CGFloat) -> Font {
 final class ChordModel: ObservableObject {
     @Published var chord: String?
     @Published var notes: [String] = []
-    @Published var message: String?
 }
 
 struct ChordUpdate: Decodable {
@@ -109,49 +108,45 @@ final class Analyzer {
 
 // MARK: - 界面
 
+// MARK: - 界面：只有金色文字，没有窗口背景
+
 struct ChordView: View {
     @ObservedObject var model: ChordModel
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.midideBackground.opacity(0.88))
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.midideBorder.opacity(0.9), lineWidth: 1)
-            VStack(spacing: 6) {
-                if let message = model.message {
-                    Text(message)
-                        .font(.system(size: 13))
-                        .foregroundColor(.midideRed)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 14)
-                } else {
-                    ZStack {
-                        Text(model.chord ?? "—")
-                            .font(chordFont(size: 72))
-                            .tracking(72 * 0.04)
-                            .foregroundColor(model.chord == nil ? .midideFaint : .midideGold)
-                            .shadow(color: .black.opacity(0.33), radius: 0, x: 0, y: 2)
-                            .shadow(color: model.chord == nil ? .clear : Color.midideGold.opacity(0.35), radius: 12)
-                            .minimumScaleFactor(0.4)
-                            .lineLimit(1)
-                            .id(model.chord ?? "")
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                    }
-                    Text(model.chord == nil ? " " : model.notes.joined(separator: "  "))
-                        .font(.system(size: 15, weight: .regular, design: .monospaced))
-                        .tracking(15 * 0.08)
-                        .foregroundColor(.midideDim)
+        VStack(spacing: 2) {
+            ZStack {
+                if let chord = model.chord {
+                    Text(chord)
+                        .font(chordFont(size: 76))
+                        .tracking(76 * 0.04)
+                        .foregroundColor(.midideGold)
+                        // 多层阴影：任何背景上都能看清
+                        .shadow(color: .black.opacity(0.85), radius: 1, x: 0, y: 1)
+                        .shadow(color: .black.opacity(0.6), radius: 6, x: 0, y: 2)
+                        .shadow(color: Color.midideGold.opacity(0.45), radius: 14)
+                        .minimumScaleFactor(0.4)
+                        .lineLimit(1)
+                        .id(chord)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
-            .padding(.vertical, 12)
-            .animation(.easeInOut(duration: 0.25), value: model.chord)
+            .frame(height: 96)
+            Text(model.chord == nil ? " " : model.notes.joined(separator: "  "))
+                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .tracking(16 * 0.08)
+                .foregroundColor(Color(hex: 0xffe9b0))
+                .shadow(color: .black.opacity(0.9), radius: 1, x: 0, y: 1)
+                .shadow(color: .black.opacity(0.6), radius: 5)
+                .opacity(model.chord == nil ? 0 : 0.9)
         }
-        .frame(minWidth: 200, minHeight: 110)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.25), value: model.chord)
     }
 }
 
-/** 浮窗内容：左键拖动窗口，右键弹出菜单。 */
+/** 关闭鼠标穿透时：左键拖动文字位置，右键弹出菜单。 */
 final class ChordHostingView: NSHostingView<ChordView> {
     var contextMenu: NSMenu?
     override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
@@ -163,15 +158,27 @@ final class ChordHostingView: NSHostingView<ChordView> {
 
 // MARK: - App
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let model = ChordModel()
     let analyzer = Analyzer()
     let capture = SystemAudioCapture(sampleRate: 24000)
     var panel: NSPanel!
     var statusItem: NSStatusItem!
+    var statusLine: NSMenuItem!
     var clickThroughItem: NSMenuItem!
     var retryTimer: Timer?
+    var capturing = false
     let defaults = UserDefaults.standard
+    // 电平统计（采集队列上更新，主线程读取）
+    private let levelLock = NSLock()
+    private var sumSquares: Double = 0
+    private var sampleCount = 0
+    private var levelDb: Double = -120
+
+    var clickThrough: Bool {
+        get { defaults.object(forKey: "clickThrough") as? Bool ?? true }   // 默认鼠标穿透
+        set { defaults.set(newValue, forKey: "clickThrough") }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -183,10 +190,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let i = args.firstIndex(of: "--preview"), i + 1 < args.count {
             model.chord = args[i + 1] == "-" ? nil : args[i + 1]
             model.notes = Array(args[(i + 2)...])
+            setStatus("预览模式")
             return
         }
         startAnalyzer()
         startCapture()
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.reportLevel() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -195,12 +204,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func buildPanel() {
-        let size = NSSize(width: 320, height: 150)
+        let size = NSSize(width: 420, height: 160)
         panel = NSPanel(contentRect: NSRect(origin: .zero, size: size),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.level = .statusBar
         // 出现在所有桌面（Space），也能浮在全屏 App 之上。
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
@@ -208,9 +217,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let host = ChordHostingView(rootView: ChordView(model: model))
         host.contextMenu = makeMenu()
         panel.contentView = host
-        if !panel.setFrameUsingName("ChordListenerPanel") { resetPosition() }
-        panel.setFrameAutosaveName("ChordListenerPanel")
-        panel.ignoresMouseEvents = defaults.bool(forKey: "clickThrough")
+        if !panel.setFrameUsingName("ChordOverlay") { resetPosition() }
+        panel.setFrameAutosaveName("ChordOverlay")
+        panel.ignoresMouseEvents = clickThrough
         panel.orderFrontRegardless()
     }
 
@@ -218,22 +227,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "♪"
         statusItem.button?.toolTip = appName
-        statusItem.menu = makeMenu(trackClickThrough: true)
+        let menu = makeMenu(main: true)
+        menu.delegate = self
+        statusItem.menu = menu
     }
 
-    private func makeMenu(trackClickThrough: Bool = false) -> NSMenu {
+    private func makeMenu(main: Bool = false) -> NSMenu {
         let menu = NSMenu()
-        let item = NSMenuItem(title: "鼠标穿透（点击透过浮窗）", action: #selector(toggleClickThrough), keyEquivalent: "")
+        if main {
+            statusLine = NSMenuItem(title: "正在启动…", action: nil, keyEquivalent: "")
+            statusLine.isEnabled = false
+            menu.addItem(statusLine)
+            menu.addItem(.separator())
+        }
+        let item = NSMenuItem(title: "鼠标穿透（关闭后可拖动文字）", action: #selector(toggleClickThrough), keyEquivalent: "")
         item.target = self
-        item.state = defaults.bool(forKey: "clickThrough") ? .on : .off
-        if trackClickThrough { clickThroughItem = item }
+        item.state = clickThrough ? .on : .off
+        if main { clickThroughItem = item }
         menu.addItem(item)
-        let show = NSMenuItem(title: "显示 / 隐藏浮窗", action: #selector(toggleVisible), keyEquivalent: "")
+        let show = NSMenuItem(title: "显示 / 隐藏和弦", action: #selector(toggleVisible), keyEquivalent: "")
         show.target = self
         menu.addItem(show)
-        let reset = NSMenuItem(title: "浮窗回到屏幕上方中间", action: #selector(resetPosition), keyEquivalent: "")
+        let reset = NSMenuItem(title: "和弦移回屏幕上方中间", action: #selector(resetPosition), keyEquivalent: "")
         reset.target = self
         menu.addItem(reset)
+        let settings = NSMenuItem(title: "打开“屏幕与系统录音”设置…", action: #selector(openPrivacySettings), keyEquivalent: "")
+        settings.target = self
+        menu.addItem(settings)
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "退出 \(appName)", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
@@ -241,11 +261,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return menu
     }
 
+    private func setStatus(_ text: String, problem: Bool = false) {
+        statusLine?.title = text
+        statusItem.button?.toolTip = "\(appName)：\(text)"
+        if problem { statusItem.button?.title = "♪!" }
+        else { statusItem.button?.title = model.chord.map { "♪ \($0)" } ?? "♪" }
+    }
+
     @objc func toggleClickThrough() {
-        let on = !defaults.bool(forKey: "clickThrough")
-        defaults.set(on, forKey: "clickThrough")
-        panel.ignoresMouseEvents = on
-        clickThroughItem?.state = on ? .on : .off
+        clickThrough.toggle()
+        panel.ignoresMouseEvents = clickThrough
+        clickThroughItem?.state = clickThrough ? .on : .off
         (panel.contentView as? ChordHostingView)?.contextMenu = makeMenu()
     }
 
@@ -256,7 +282,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func resetPosition() {
         guard let screen = NSScreen.main else { return }
         let frame = screen.visibleFrame
-        panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.maxY - panel.frame.height - 24))
+        panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.maxY - panel.frame.height - 12))
+    }
+
+    @objc func openPrivacySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc func quit() { NSApp.terminate(nil) }
@@ -264,36 +296,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startAnalyzer() {
         analyzer.onUpdate = { [weak self] update in
             DispatchQueue.main.async {
-                self?.model.chord = update.chord
-                self?.model.notes = update.notes ?? []
-                self?.statusItem.button?.title = update.chord.map { "♪ \($0)" } ?? "♪"
+                guard let self else { return }
+                self.model.chord = update.chord
+                self.model.notes = update.notes ?? []
+                if self.capturing { self.statusItem.button?.title = update.chord.map { "♪ \($0)" } ?? "♪" }
+                NSLog("chord: %@", update.chord ?? "-")
             }
         }
-        analyzer.onExit = { [weak self] text in DispatchQueue.main.async { self?.model.message = text } }
-        do { try analyzer.start() } catch { model.message = error.localizedDescription }
+        analyzer.onExit = { [weak self] text in DispatchQueue.main.async { self?.setStatus(text, problem: true) } }
+        do { try analyzer.start() } catch { setStatus(error.localizedDescription, problem: true) }
     }
 
     private func startCapture() {
-        capture.onSamples = { [weak self] data in self?.analyzer.write(data) }
-        capture.onStop = { [weak self] error in
-            DispatchQueue.main.async { self?.model.message = "读取系统音频停止：\(error.localizedDescription)" }
+        capture.onSamples = { [weak self] data in
+            guard let self else { return }
+            self.analyzer.write(data)
+            var sum = 0.0
+            data.withUnsafeBytes { raw in for v in raw.bindMemory(to: Float.self) { sum += Double(v) * Double(v) } }
+            self.levelLock.lock(); self.sumSquares += sum; self.sampleCount += data.count / 4; self.levelLock.unlock()
         }
-        if model.message == nil { model.message = "正在请求“屏幕与系统录音”权限…\n第一次运行时请在系统弹窗或系统设置中允许“\(appName)”。" }
+        capture.onStop = { [weak self] error in
+            DispatchQueue.main.async {
+                self?.capturing = false
+                self?.setStatus("读取系统音频停止：\(error.localizedDescription)", problem: true)
+                self?.scheduleRetry()
+            }
+        }
+        setStatus("正在开始读取系统音频…")
+        // 直接尝试开始采集（不依赖 CGPreflightScreenCaptureAccess，它在授权后可能一直返回旧结果）。
         Task { @MainActor in
             do {
                 try await capture.start()
-                model.message = nil
-                retryTimer?.invalidate()
+                capturing = true
+                retryTimer?.invalidate(); retryTimer = nil
+                setStatus("正在读取系统音频")
+                NSLog("capture started")
             } catch {
-                model.message = captureErrorDescription(error, appName: appName, relaunchHint: "允许后会自动开始读取。")
-                // 授权后无需手动重启：每 3 秒检查一次权限，拿到后重新开始读取。
-                if retryTimer == nil {
-                    retryTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
-                        if CGPreflightScreenCaptureAccess() { self?.retryTimer?.invalidate(); self?.retryTimer = nil; self?.startCapture() }
-                    }
+                let nsError = error as NSError
+                NSLog("capture failed: %@ %ld", nsError.domain, nsError.code)
+                if nsError.code == -3801 {
+                    setStatus("没有“屏幕与系统录音”权限：请在系统设置中允许 \(appName)；已允许仍无效时，先删除列表里的 \(appName) 再重新允许，然后退出并重新打开", problem: true)
+                } else {
+                    setStatus("无法读取系统音频：\(nsError.localizedDescription)", problem: true)
                 }
+                scheduleRetry()
             }
         }
+    }
+
+    private func scheduleRetry() {
+        guard retryTimer == nil else { return }
+        retryTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+            self?.retryTimer = nil
+            self?.startCapture()
+        }
+    }
+
+    private func reportLevel() {
+        levelLock.lock()
+        let count = sampleCount, sum = sumSquares
+        sumSquares = 0; sampleCount = 0
+        levelLock.unlock()
+        guard capturing else { return }
+        levelDb = count > 0 ? 10 * log10(sum / Double(count) + 1e-12) : -120
+        NSLog("level: %.1f dB (%d samples)", levelDb, count)
+        setStatus(count == 0 ? "正在读取系统音频（没有收到样本）" : String(format: "正在读取系统音频，电平 %.0f dB", levelDb))
     }
 }
 

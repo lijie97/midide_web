@@ -1,5 +1,5 @@
 // 读取 Mac 系统音频输出（ScreenCaptureKit，macOS 13+），转换为单声道 float32 样本。
-// 需要“屏幕与系统录音”权限：权限属于发起采集的 App（命令行时是终端 App，浮窗时是浮窗 App 本身）。
+// 需要“屏幕与系统录音”权限：权限属于发起采集的 App（命令行时是终端 App，MidideChords.app 时是该 App 本身）。
 import Foundation
 import CoreMedia
 import ScreenCaptureKit

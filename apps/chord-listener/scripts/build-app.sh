@@ -1,7 +1,8 @@
 #!/bin/sh
 # 生成 macOS 浮窗 App：build/MidideChords.app，并复制到 ~/Applications。
 # 签名：默认用临时签名（ad-hoc，codesign -s -）。本机构建的 App 没有隔离属性，Gatekeeper 不会联网检查。
-# 代价是每次重新构建后 cdhash 改变，需要在“屏幕与系统录音”里重新允许一次。
+# 临时签名的默认指定要求（designated requirement）是 cdhash，每次重新构建都会变，“屏幕与系统录音”权限随之失效；
+# 这里把指定要求设为只核对标识符 com.lijie97.midide.chords，重新构建后权限仍然有效。
 # 可用 CHORD_APP_SIGN_IDENTITY 指定证书；脚本会先检查证书是否被吊销——用已吊销证书签名的 App
 # 会被 macOS 当作恶意软件移到废纸篓。
 set -eu
@@ -27,7 +28,7 @@ cat > "$OUT/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
-  <key>CFBundleDisplayName</key><string>midide 和弦</string>
+  <key>CFBundleDisplayName</key><string>MidideChords</string>
   <key>CFBundleExecutable</key><string>$APP_NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
@@ -49,7 +50,11 @@ if [ "$IDENTITY" != "-" ]; then
   fi
   rm -f "$CERT"
 fi
-codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$OUT"
+if [ "$IDENTITY" = "-" ]; then
+  codesign --force --sign - --identifier "$BUNDLE_ID" -r="designated => identifier \"$BUNDLE_ID\"" "$OUT"
+else
+  codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$OUT"
+fi
 codesign --verify --strict "$OUT"
 echo "签名：$IDENTITY" 1>&2
 
