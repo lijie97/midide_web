@@ -1,0 +1,19 @@
+apps/web/src/camera/strumPlay.ts
+  s_93885f59d82463::t_49284414f9ac15 11,13-19,22,56,63,70-71,102,130,132,134-140,142-157,161-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "15040a9e08c34a58e95f85ed7ee519db41a709d3",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "unknown"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
