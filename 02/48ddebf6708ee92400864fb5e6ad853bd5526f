@@ -1,0 +1,27 @@
+apps/web/src/camera/strumKeys.test.ts
+  s_93885f59d82463::t_71674b0d3ea6f7 3,9,13-14,16,18-19,21,28-33,38-40,42-45,47,49,52-53,55-61,64-65,67-70,74-76,80-82,85-96,99-101,103-106,109
+apps/web/src/camera/strumKeys.ts
+  s_93885f59d82463::t_72cde8bc6ae389 3,6-13,20,23,28,31-32,105-108,121-128,132,139-140,143-162,165-168,173-176,181-183,185-204,206-211,214
+apps/web/src/camera/strumPlay.ts
+  s_93885f59d82463::t_d7d27728c0a6e1 4-5,7-8,10-11,15,17-35,38,40,43-65,68-81,83-87,91-92
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_26174f721aefcd 7,94,107-108,163-173,175-178,188-189,191-200,202-203,211-212,457
+apps/web/src/styles.css
+  s_93885f59d82463::t_12f8db68adf6dc 2300-2301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "0248ddebf6708ee92400864fb5e6ad853bd5526f",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "unknown"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
