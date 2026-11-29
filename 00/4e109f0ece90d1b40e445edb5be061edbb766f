@@ -1,0 +1,27 @@
+apps/web/src/audio/playback.ts
+  s_93885f59d82463::t_41ca8b3467986c 2,65-66,81-88,248-258
+apps/web/src/camera/handLandmarker.ts
+  s_93885f59d82463::t_8bb2fc706402c7 33-34
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_866fd57ca014ca 15-71,87,149,178,185-186,254,258-265,271-292,296,399-404
+apps/web/src/i18n/modules/camera.ts
+  s_93885f59d82463::t_b88d5555a3422f 17-24,26-29
+apps/web/src/styles.css
+  s_93885f59d82463::t_059d4a094a295d 2265-2267,2272-2290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "004e109f0ece90d1b40e445edb5be061edbb766f",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "unknown"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
