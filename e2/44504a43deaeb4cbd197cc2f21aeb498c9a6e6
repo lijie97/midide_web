@@ -1,0 +1,25 @@
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_63837ede8d6673 7-8,180-185,194-204,209-210,212,221-224,227,229,296,413
+apps/web/src/camera/strumKeys.test.ts
+  s_93885f59d82463::t_1825f684029f3a 3,7,111-117
+apps/web/src/camera/strumKeys.ts
+  s_93885f59d82463::t_83c381539c757e 20-25
+apps/web/src/camera/strumPlay.ts
+  s_93885f59d82463::t_ceee1e2f2410ef 9-21,26,32-34,39-50,59,61,63-78,91-92,97,105,108,124,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "e244504a43deaeb4cbd197cc2f21aeb498c9a6e6",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "grok-4.7"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
