@@ -1,0 +1,19 @@
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_348daeb7c4feea 129,301,383,400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "5f38e2aa24fee52dffbde8609b3f52da5986f55a",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "unknown"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
