@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { applySourceEdits, redoSource, undoSource } from "../editor/editorBus";
 import { melodyNoteToRest } from "../editor/sourceOps";
+import { requestEarReplay } from "../ear/earBus";
 import { useIde } from "../state/store";
 
 /**
@@ -51,6 +52,10 @@ export function useGlobalHotkeys(): void {
       if (e.key === " " && tag !== "BUTTON") {
         e.preventDefault();
         const s = useIde.getState();
+        if (s.panel === "ear") {
+          requestEarReplay();
+          return;
+        }
         if (s.playState === "playing") s.pause();
         else void s.play();
       }

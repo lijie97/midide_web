@@ -5,7 +5,7 @@ import { ticksToBeats, windowTicks } from "./types";
 
 /** 柱式和弦:所有音同时演奏,持续整个窗口 */
 export class BlockChordPattern implements PatternGenerator {
-  readonly program = 48; // 弦乐,与原版一致
+  readonly program = 48; // 弦乐
 
   generate(chord: ParsedChord, win: PatternWindow): PatternNote[] {
     if (chord.notes.length === 0) return [];

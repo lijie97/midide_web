@@ -4,9 +4,10 @@ import { playback, type SynthStatus } from "../audio/playback";
 import { storage } from "../storage/localStorage";
 import { SAMPLES } from "../storage/samples";
 import type { ScoreFile } from "../storage/types";
+import { centsFnFor, performanceIr, useSettings } from "./settings";
 
 export type PlayState = "stopped" | "playing" | "paused";
-export type PanelKind = "roll" | "ir" | "live" | "recorder" | "whistle";
+export type PanelKind = "roll" | "ir" | "live" | "recorder" | "whistle" | "settings" | "ear" | "sheet";
 
 export function spanKey(span: SourceSpan): string {
   return `${span.line}:${span.colStart}:${span.colEnd}`;
@@ -337,14 +338,22 @@ export const useIde = create<IdeState>((set, get) => {
       const { toBeat } = playWindow();
       const start = Math.max(0, Math.min(fromBeat, state.ir.totalBeats));
       const end = Math.max(start + 1e-6, toBeat);
-      const bytes = encodeMidi(state.ir, {
+      const bytes = encodeMidi(performanceIr(state.ir), {
         fromBeat: start,
         toBeat: end,
         omitTrackIds: state.mutedTrackIds,
       });
+      const programs = state.ir.tracks
+        .map((t) => t.program)
+        .filter((p): p is number => p !== undefined);
+      const applyTuning = () => {
+        playback.applyKeyTuning(centsFnFor(useSettings.getState(), state.ir.meta.key), [0, ...programs]);
+      };
       set({ synthStatus: "loading", synthMessage: "加载音色库…" });
       try {
-        await playback.playMidi(bytes);
+        await playback.ensureReady();
+        applyTuning();
+        await playback.playMidi(bytes, applyTuning);
       } catch {
         set({ synthStatus: "error", synthMessage: playback.errorMessage });
         return;

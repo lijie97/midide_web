@@ -18,3 +18,15 @@ GeneralUser GS SoundFont (GeneralUserGS.sf3)
   Not committed to this git repository; fetched at build / first run / Release packaging.
   MIDI Association, SoundFont, ASIO, ASIO4ALL, and other marks are property of their owners.
   midide is not affiliated with them.
+
+alphaTab (@coderline/alphatab), including the bundled Bravura music font
+  Copyright Daniel Kuschny and contributors
+  Licensed under the Mozilla Public License 2.0 (Bravura: SIL Open Font License 1.1)
+  https://github.com/CoderLine/alphaTab
+  Used unmodified as a library for the guitar sheet preview, print and Guitar Pro export.
+
+chords-db (@tombatossals/chords-db)
+  Copyright (c) David Rubert
+  Licensed under the MIT License
+  https://github.com/tombatossals/chords-db
+  Guitar chord voicings are converted into packages/core/src/data/guitarChords.ts.

@@ -46,6 +46,23 @@ export interface MeasureIR {
 
 export type TrackKind = "melody" | "pattern" | "metronome";
 
+/** 吉他上的发声位置 */
+export interface GuitarPosition {
+  /** 弦号 1–6(1 = 高音 E) */
+  string: number;
+  /** 品位,0 = 空弦 */
+  fret: number;
+}
+
+export type StrumDirection = "down" | "up" | "mute";
+
+/** 扫弦信息:同一次扫弦的各音共享 direction 与 onsetBeat */
+export interface StrumInfo {
+  direction: StrumDirection;
+  /** 这次扫弦的起点拍(未加弦间错开),用作分组与谱面对齐 */
+  onsetBeat: number;
+}
+
 export interface NoteEventIR {
   /** 绝对起始拍(四分音拍) */
   startBeat: number;
@@ -61,6 +78,10 @@ export interface NoteEventIR {
   sourceText?: string;
   /** 源码位置,支撑双向定位 */
   origin?: SourceSpan;
+  /** 吉他模式生成的音:所在弦与品位 */
+  guitar?: GuitarPosition;
+  /** 扫弦生成的音:方向与所属扫弦 */
+  strum?: StrumInfo;
 }
 
 export interface TrackIR {
@@ -85,7 +106,7 @@ export interface ChordEventIR {
 }
 
 /**
- * `;` 注释/歌词时间轴(对齐原版 -w)。
+ * `;` 注释/歌词时间轴。
  * 注释写在区段落点:显示从上一注释(或曲首)到本注释落点;
  * 末条从上一落点一直显示到曲尾。
  */
@@ -95,6 +116,8 @@ export interface AnnotationIR {
   startBeat: number;
   durationBeats: number;
   measureIndex: number;
+  /** 注释在乐谱中书写位置对应的拍(段落分界) */
+  markBeat: number;
   origin?: SourceSpan;
 }
 

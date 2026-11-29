@@ -17,6 +17,7 @@ export const midiTranslations = {
       en: "Replace the selected melody note with a rest (keeps timing)",
       zh: "把选中的旋律音换成同时值休止符(补 0,时序不塌)",
     },
+    settings: { en: "Settings", zh: "设置" },
   },
   midi: {
     port: { en: "MIDI In", zh: "MIDI 输入" },
@@ -66,8 +67,8 @@ export const midiTranslations = {
     },
     waitingNotes: { en: "Play a chord…", zh: "请弹奏和弦…" },
     liveTip: {
-      en: "Live chord recognition from your MIDI keyboard (same logic as realtime_chord_input).",
-      zh: "实时识别电脑 MIDI 键盘上的和弦（逻辑对齐 realtime_chord_input）。",
+      en: "Live chord recognition from your MIDI keyboard.",
+      zh: "实时识别电脑 MIDI 键盘上的和弦。",
     },
     bridgeTip: {
       en: "Sound uses local helper (lower latency). Same as top-right Sound button.",
@@ -85,8 +86,8 @@ export const midiTranslations = {
     holdSec: { en: "Hold (sec)", zh: "按住秒数" },
     stepCells: { en: "Step", zh: "推进格数" },
     stepCellsHint: {
-      en: "Cells written & advanced per capture (like write_cells in the desktop recorder)",
-      zh: "每次录入写进并前进几格(对应桌面版的一次写入格数)",
+      en: "Cells written and advanced per capture",
+      zh: "每次录入写进并前进几格",
     },
     create: { en: "New score + grid", zh: "新建乐谱并开格" },
     useCurrent: { en: "Use current file", zh: "用当前文件开格" },

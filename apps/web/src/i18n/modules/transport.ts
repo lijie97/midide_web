@@ -17,5 +17,6 @@ export const transportTranslations = {
     loadingSf: { en: "Loading soundfont…", zh: "加载音色库…" },
     sfError: { en: "Soundfont failed: {msg}", zh: "音色库加载失败:{msg}" },
     scrub: { en: "Seek", zh: "进度" },
+    tuning: { en: "Tuning: {name}", zh: "律制：{name}" },
   },
 };

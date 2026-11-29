@@ -11,7 +11,47 @@ const META_KEYS: Completion[] = [
   { label: "#UNIT=", type: "keyword", info: "单位时值 w/h/q/e/s/t" },
   { label: "#TRANSPOSE=", type: "keyword", info: "整数半音移调" },
   { label: "#CHORD_PATTERN=", type: "keyword", info: "伴奏模式,逗号分隔" },
+  {
+    label: "#STRUM=",
+    type: "keyword",
+    info: "自定义扫弦节奏型:名称: D-DU-UDU(D/U 全弦下/上扫,d/u 高音弦,X 切音,B 低音,- 延音,0 休止,| 分小节)",
+  },
+  {
+    label: "#PICK=",
+    type: "keyword",
+    info: "自定义分解和弦:名称: B 3 2 1 B' 3 2 1(B 低音,B' 交替低音,1–6 弦号,B+1 同时弹,换和弦从头开始)",
+  },
+  { label: "#HUMANIZE=", type: "keyword", info: "自然化演奏强度:off / light / medium / strong / 0–100(覆盖全局设置)" },
+  { label: "#DRUM_VARIATION=", type: "keyword", info: "鼓的变化与过门强度:off / light / medium / strong / 0–100(覆盖全局设置)" },
+  { label: "#SWING=", type: "keyword", info: "摇摆:8 或 16,可写 8:62 指定前一个音占比" },
+  { label: "#SEED=", type: "keyword", info: "自然化随机种子(整数),换一个数得到另一种变化" },
 ];
+
+const HUMANIZE_VALUES = ["off", "light", "medium", "strong"];
+const SWING_VALUES = ["8", "8:62", "8:67", "16", "16:58", "off"];
+
+const STRUM_TEMPLATES: Completion[] = [
+  { label: "my_strum: D-DU-UDU", type: "text", info: "民谣经典:下 下上 上下上" },
+  { label: "my_strum: D-DUX-DUD-DUX-DU", type: "text", info: "切音扫弦(16 分)" },
+  { label: "my_strum: B-d-B'-d-", type: "text", info: "低音 + 扫弦" },
+];
+const PICK_TEMPLATES: Completion[] = [
+  { label: "my_pick: B 3 2 1 B' 3 2 1", type: "text", info: "PIMA 分解" },
+  { label: "my_pick: B+1 3 B' 2 B 1 B' 2", type: "text", info: "Travis 指弹" },
+  { label: "my_pick: B 3 2 3 1 3 2 3", type: "text", info: "慢歌分解" },
+];
+
+/** 当前文件里 #STRUM= / #PICK= 定义的节奏型名 */
+function customPatternNames(doc: string): Completion[] {
+  const out: Completion[] = [];
+  for (const m of doc.matchAll(/^\s*#\s*(STRUM|PICK)\s*=\s*([A-Za-z_][\w-]*)\s*:/gim)) {
+    const name = m[2].toLowerCase();
+    if (!out.some((c) => c.label === name)) {
+      out.push({ label: name, type: "variable", info: m[1].toUpperCase() === "PICK" ? "本文件的分解和弦" : "本文件的扫弦", boost: 3 });
+    }
+  }
+  return out;
+}
 
 const KEY_VALUES = ["C", "G", "D", "A", "E", "B", "F#", "C#", "F", "Bb", "Eb", "Ab", "Db", "Gb"];
 const UNIT_VALUES = ["q", "e", "h", "s", "w", "t"];
@@ -40,12 +80,15 @@ const CHORD_QUALITIES = [
   "7#9",
 ];
 
-function patternCompletions(): Completion[] {
-  return knownPatternNames().map((n) => ({
-    label: n,
-    type: "constant",
-    info: n.includes("drum") ? "鼓组" : n.includes("bass") ? "贝斯" : "和弦伴奏",
-  }));
+function patternCompletions(doc: string): Completion[] {
+  return [
+    ...customPatternNames(doc),
+    ...knownPatternNames().map((n) => ({
+      label: n,
+      type: "constant",
+      info: n.includes("drum") ? "鼓组" : n.includes("bass") ? "贝斯" : n.includes("guitar") ? "吉他" : "和弦伴奏",
+    })),
+  ];
 }
 
 export function midideCompletionSource(ctx: CompletionContext): CompletionResult | null {
@@ -59,7 +102,7 @@ export function midideCompletionSource(ctx: CompletionContext): CompletionResult
     const from = ctx.pos - seg.trim().length;
     if (!ctx.explicit && seg.trim() === "" && !before.endsWith(":") && !before.endsWith(","))
       return null;
-    return { from, options: patternCompletions(), validFor: /^[\w]*$/ };
+    return { from, options: patternCompletions(ctx.state.doc.toString()), validFor: /^[\w]*$/ };
   }
 
   // 元数据行
@@ -78,7 +121,14 @@ export function midideCompletionSource(ctx: CompletionContext): CompletionResult
     const valSeg = before.slice(eq + 1).split(",").pop() ?? "";
     const from = ctx.pos - valSeg.trim().length;
     if (key === "CHORD_PATTERN") {
-      return { from, options: patternCompletions(), validFor: /^[\w]*$/ };
+      return { from, options: patternCompletions(ctx.state.doc.toString()), validFor: /^[\w]*$/ };
+    }
+    if (key === "HUMANIZE" || key === "DRUM_VARIATION" || key === "SWING") {
+      const values = key === "SWING" ? SWING_VALUES : HUMANIZE_VALUES;
+      return { from, options: values.map((v) => ({ label: v, type: "constant" })), validFor: /^[\w:]*$/ };
+    }
+    if ((key === "STRUM" || key === "PICK") && before.slice(eq + 1).trim() === "") {
+      return { from: ctx.pos, options: key === "STRUM" ? STRUM_TEMPLATES : PICK_TEMPLATES };
     }
     if (key === "KEY") {
       return {

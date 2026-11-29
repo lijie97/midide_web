@@ -18,7 +18,7 @@ midi_bridge/dist/
 midide-bridge-windows.zip
 dist-bridge/
 
-# Local junctions / separate repos (reference only)
+# Local sibling checkouts (not part of this repo)
 midi_parser/
 midi_parser_extension/
 

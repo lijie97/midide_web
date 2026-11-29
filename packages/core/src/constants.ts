@@ -30,4 +30,5 @@ export const MELODY_VELOCITY = 64;
 export const CHORD_VELOCITY = 50;
 
 export const DRUM_CHANNEL = 9;
+export const MAX_GUITAR_FRET = 24;
 export const METRO_NOTE = 37;

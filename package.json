@@ -20,6 +20,15 @@
     "dev": "pnpm --filter @midide/web dev",
     "build": "pnpm --filter @midide/core typecheck && pnpm --filter @midide/web build",
     "test": "pnpm --filter @midide/core test",
-    "fetch-sf": "node scripts/fetch-soundfont.mjs"
+    "fetch-sf": "node scripts/fetch-soundfont.mjs",
+    "build-chords": "node scripts/build-guitar-chords.mjs"
+  },
+  "devDependencies": {
+    "@tombatossals/chords-db": "^0.5.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "spessasynth_lib>spessasynth_core": "4.3.15"
+    }
   }
 }

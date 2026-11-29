@@ -10,6 +10,9 @@ export const commonTranslations = {
     liveChord: { en: "Live Chord", zh: "和弦识别" },
     recorder: { en: "Recorder", zh: "录入" },
     whistle: { en: "Whistle", zh: "口哨" },
+    ear: { en: "Ear", zh: "听音" },
+    sheet: { en: "Guitar sheet", zh: "吉他谱" },
+    settings: { en: "Settings", zh: "设置" },
   },
   ktv: {
     measureBeat: { en: "Bar {m}  Beat {b}", zh: "第{m}小节  第{b}拍" },

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { encodeMidi } from "@midide/core";
 import { useIde } from "../state/store";
+import { isCustomTuning, performanceIr, useSettings } from "../state/settings";
 import { downloadBlob } from "../utils/download";
 import { useT } from "../i18n/context";
 
@@ -18,7 +19,10 @@ export function Transport() {
   const seekBeat = useIde((s) => s.seekBeat);
   const { t } = useT();
 
-  const { play, pause, stop, setMetronome, setRange } = useIde.getState();
+  const { play, pause, stop, setMetronome, setRange, setPanel } = useIde.getState();
+  const temperament = useSettings((s) => s.temperament);
+  const a4Hz = useSettings((s) => s.a4Hz);
+  const customTuning = isCustomTuning({ temperament, a4Hz });
   const maxBeat = Math.max(0.01, ir.totalBeats);
 
   // 仅拖动时 seek,避免受控 range 在播放刷新时误触发把进度拽回 0
@@ -39,7 +43,7 @@ export function Transport() {
 
   const exportMid = () => {
     const name = (files.find((f) => f.id === activeId)?.name ?? "score").replace(/\.midide$/, "");
-    downloadBlob(encodeMidi(ir).slice().buffer, `${name}.mid`, "audio/midi");
+    downloadBlob(encodeMidi(performanceIr(ir)).slice().buffer, `${name}.mid`, "audio/midi");
   };
 
   return (
@@ -134,6 +138,17 @@ export function Transport() {
       </div>
 
       <div className="transport-group grow status-area">
+        {customTuning && (
+          <button
+            type="button"
+            className="tuning-badge"
+            title={t("transport.tuning", { name: t(`settings.names.${temperament}`) })}
+            onClick={() => setPanel("settings")}
+          >
+            {t(`settings.names.${temperament}`)}
+            {Math.abs(a4Hz - 440) >= 0.05 ? ` · A${a4Hz}` : ""}
+          </button>
+        )}
         {hasErrors && <span className="status error">{t("transport.scoreErrors")}</span>}
         {synthStatus === "loading" && <span className="status">{t("transport.loadingSf")}</span>}
         {synthStatus === "error" && (

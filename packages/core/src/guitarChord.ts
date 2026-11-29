@@ -1,7 +1,8 @@
 /**
- * 吉他指法 → MIDI 音高(移植自 midi_parser/parse_chord.py GuitarChord)。
- * 优先级:开弦查表 → Movable Shape 移调。
+ * 吉他指法 → MIDI 音高。
+ * 优先级:chords-db 指法库 → Movable Shape 移调。
  */
+import { GUITAR_CHORD_VOICINGS } from "./data/guitarChords";
 
 const OPEN_STRINGS = [40, 45, 50, 55, 59, 64]; // E2 A2 D3 G3 B3 E4 (6→1)
 
@@ -95,31 +96,6 @@ const MOVABLE_SHAPES: Record<string, Record<string, ShapeInfo>> = {
   },
 };
 
-const OPEN_FINGERINGS: Record<string, number[]> = {
-  C: [3, 3, 2, 0, 1, 0],
-  D: [-1, -1, 0, 2, 3, 2],
-  E: [0, 2, 2, 1, 0, 0],
-  F: [1, 3, 3, 2, 1, 1],
-  G: [3, 2, 0, 0, 3, 3],
-  A: [-1, 0, 2, 2, 2, 0],
-  B: [-1, 2, 4, 4, 4, 2],
-  Am: [-1, 0, 2, 2, 1, 0],
-  Dm: [-1, -1, 0, 2, 3, 1],
-  Em: [0, 2, 2, 0, 0, 0],
-  C7: [-1, 3, 2, 3, 1, 0],
-  D7: [-1, -1, 0, 2, 1, 2],
-  E7: [0, 2, 0, 1, 0, 0],
-  F7: [1, 3, 1, 2, 1, 1],
-  G7: [3, 2, 0, 0, 0, 1],
-  A7: [-1, 0, 2, 0, 2, 0],
-  Cmaj7: [-1, 3, 2, 0, 0, 0],
-  Emaj7: [0, 2, 1, 1, 0, 0],
-  Am7: [-1, 0, 2, 0, 1, 0],
-  Dm7: [-1, -1, 0, 2, 1, 1],
-  Em7: [0, 2, 0, 0, 0, 0],
-  G13: [3, 0, 4, 0, 0, 0],
-};
-
 function classifyQuality(raw: string): string | null {
   if (raw === "M7") return "maj7";
   if (raw === "M9") return "maj9";
@@ -169,29 +145,38 @@ function smartTranspose(qualKey: string, targetRoot: string): number[] {
 
 export class GuitarChord {
   readonly symbol: string;
+  /** 每弦绝对品位,索引 0=6 弦,-1 = 不弹 */
   readonly fingering: number[];
+  /** 每弦手指(0 空弦/不按,1–4 食指…小指);移动指型兜底时为 null */
+  readonly fingers: number[] | null;
+  /** 横按所在的绝对品位 */
+  readonly barres: number[];
   /** 每弦 MIDI(不弹为 null),索引 0=6 弦 */
   readonly stringNotes: (number | null)[];
 
   constructor(symbol: string) {
     this.symbol = symbol.trim();
-    this.fingering = this.resolveFingering(this.symbol);
-    this.stringNotes = this.fingering.map((fret, i) =>
-      fret < 0 ? null : OPEN_STRINGS[i] + fret,
-    );
-  }
-
-  private resolveFingering(symbol: string): number[] {
-    if (symbol in OPEN_FINGERINGS) return OPEN_FINGERINGS[symbol];
-
-    const m = /^([A-G])([#b]?)(.*)$/.exec(symbol);
+    const m = /^([A-G])([#b]?)(.*)$/.exec(this.symbol);
     if (!m) throw new Error(`非法和弦符号: ${symbol}`);
     const root = m[1] + m[2];
     const qualKey = classifyQuality(m[3]);
-    if (!qualKey || !(qualKey in MOVABLE_SHAPES)) {
+    if (!qualKey) throw new Error(`暂不支持的和弦类型: ${symbol}`);
+
+    const voicing = GUITAR_CHORD_VOICINGS[NOTE_IDX[root]]?.[qualKey]?.[0];
+    if (voicing) {
+      this.fingering = voicing.frets;
+      this.fingers = voicing.fingers;
+      this.barres = voicing.barres;
+    } else if (qualKey in MOVABLE_SHAPES) {
+      this.fingering = smartTranspose(qualKey, root);
+      this.fingers = null;
+      this.barres = [];
+    } else {
       throw new Error(`暂不支持的和弦类型: ${symbol}`);
     }
-    return smartTranspose(qualKey, root);
+    this.stringNotes = this.fingering.map((fret, i) =>
+      fret < 0 ? null : OPEN_STRINGS[i] + fret,
+    );
   }
 
   /** 实际发声的音符(排除闷弦) */
@@ -206,6 +191,21 @@ export class GuitarChord {
   pluck(stringNumber: number): number | null {
     if (stringNumber < 1 || stringNumber > 6) return null;
     return this.stringNotes[6 - stringNumber];
+  }
+
+  /** 指定弦的品位;不弹返回 null */
+  fretOn(stringNumber: number): number | null {
+    if (stringNumber < 1 || stringNumber > 6) return null;
+    const f = this.fingering[6 - stringNumber];
+    return f < 0 ? null : f;
+  }
+
+  /** 最低发声弦的弦号(分解和弦的低音弦) */
+  bassString(): number | null {
+    for (let s = 6; s >= 1; s--) {
+      if (this.pluck(s) !== null) return s;
+    }
+    return null;
   }
 }
 

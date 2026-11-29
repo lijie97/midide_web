@@ -71,6 +71,24 @@ const DRUM_PATTERNS: Record<string, Record<string, DrumGrid>> = {
       ride: [true, true, true, true, true, true, true, true],
       crash: [true, false, false, false, false, false, false, false],
     },
+    // 雷鬼 one drop:底鼓和军鼓边击都落在第 3 拍
+    reggae: {
+      kick: [false, false, false, false, true, false, false, false],
+      side_stick: [false, false, false, false, true, false, false, false],
+      closed_hihat: [true, true, true, true, true, true, true, true],
+    },
+    // 波萨诺瓦:16 分网格,边击打 3-2 克拉维
+    bossa: {
+      kick: grid16("x..xx..xx..xx..x"),
+      side_stick: grid16("x..x..x...x..x.."),
+      closed_hihat: grid16("x.x.x.x.x.x.x.x."),
+    },
+    // 箱鼓(cajon)式:低音在 1、3,高音拍在 2、4,外加轻装饰
+    cajon: {
+      kick: grid16("x.....x.x......."),
+      snare: grid16("....x.......x..."),
+      side_stick: grid16("..x.......x...x."),
+    },
   },
   "3/4": {
     basic: {
@@ -113,8 +131,17 @@ const DRUM_PATTERNS: Record<string, Record<string, DrumGrid>> = {
       snare: [false, false, true, false, false, true],
       tambourine: [true, true, false, true, true, false],
     },
+    ballad: {
+      kick: [true, false, false, false, false, false],
+      snare: [false, false, false, true, false, false],
+      closed_hihat: [true, true, true, true, true, true],
+    },
   },
 };
+
+function grid16(text: string): boolean[] {
+  return text.split("").map((c) => c === "x");
+}
 
 const DRUM_VELOCITIES: Record<string, Record<string, number>> = {
   kick: { soft: 80, medium: 100, hard: 120 },
@@ -128,6 +155,9 @@ const DRUM_VELOCITIES: Record<string, Record<string, number>> = {
   low_tom: { soft: 70, medium: 90, hard: 110 },
   cowbell: { soft: 70, medium: 90, hard: 110 },
   tambourine: { soft: 60, medium: 80, hard: 100 },
+  side_stick: { soft: 60, medium: 80, hard: 100 },
+  clap: { soft: 70, medium: 90, hard: 110 },
+  pedal_hihat: { soft: 45, medium: 60, hard: 75 },
 };
 
 /** 架子鼓:每小节演奏一次固定节奏网格,忽略和弦音 */

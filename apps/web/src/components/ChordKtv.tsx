@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { AnnotationIR, ChordEventIR, ScoreIR } from "@midide/core";
+import { romanChordName, type AnnotationIR, type ChordEventIR, type ScoreIR } from "@midide/core";
 import { jumpToSpan } from "../editor/editorBus";
 import { spanKey, useIde } from "../state/store";
 import { useT } from "../i18n/context";
@@ -187,12 +187,32 @@ export function ChordKtv() {
         }
 
         const fontSize = highlight ? 26 : 18;
-        ctx.fillStyle = highlight ? "#ffd378" : isRest ? "#888" : "#96c8ff";
+        const roman = isRest ? null : romanChordName(c.symbol, score.meta.key);
+        const romanSize = highlight ? 14 : 12;
+        const romanLead = Math.round(fontSize * 0.92) + 2;
+        const labelRight = margin + boxW - 12;
+        let labelY = isRest ? top + height / 2 + fontSize * 0.35 : top + height / 2 - 6;
+
         ctx.font = `bold ${fontSize}px 'Segoe UI', 'Microsoft YaHei', sans-serif`;
         const tw = ctx.measureText(label).width;
-        const labelRight = margin + boxW - 12;
         const labelX = labelRight - tw;
-        const labelY = isRest ? top + height / 2 + fontSize * 0.35 : top + height / 2 - 6;
+
+        if (roman && height >= 36) {
+          // 小节信息在 top+18;级数贴在音名和弦正上方,避免两行叠在一起
+          const minRomanY = height > 56 ? top + 30 : top + romanSize;
+          if (labelY - romanLead < minRomanY) labelY = minRomanY + romanLead;
+          if (labelY > bottom - 18) labelY = Math.max(top + height / 2 - 6, bottom - 18);
+          const romanY = labelY - romanLead;
+          if (romanY >= top + romanSize * 0.7) {
+            ctx.font = `600 ${romanSize}px 'Segoe UI', 'Times New Roman', serif`;
+            const rw = ctx.measureText(roman).width;
+            ctx.fillStyle = highlight ? "#ffe3a0" : "#e2c27a";
+            ctx.fillText(roman, labelRight - rw, romanY);
+          }
+        }
+
+        ctx.fillStyle = highlight ? "#ffd378" : isRest ? "#888" : "#96c8ff";
+        ctx.font = `bold ${fontSize}px 'Segoe UI', 'Microsoft YaHei', sans-serif`;
         ctx.fillText(label, labelX, labelY);
 
         // 和弦号下方偏右:小钢琴 + 红点(键宽固定,窗口随音域撑开)

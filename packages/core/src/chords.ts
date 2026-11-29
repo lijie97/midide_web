@@ -29,7 +29,7 @@ const QUALITY_INTERVALS: [string[], number[]][] = [
   [["7#9", "7(9#)"], [0, 4, 7, 10, 13]],
 ];
 
-/** 与原版一致的品质 → 音程表(在小写归一化下,M7 与 m7 存在歧义,以大小写原文优先区分) */
+/** 品质 → 音程表(小写归一化下 M7 与 m7 有歧义,以大小写原文优先区分) */
 function qualityToIntervals(qualRaw: string): number[] | null {
   // 大小写敏感的特例:M7 = 大七,M9 = 大九
   if (qualRaw === "M7") return [0, 4, 7, 11];
@@ -47,7 +47,7 @@ function qualityToIntervals(qualRaw: string): number[] | null {
  * 解析和弦符号 → MIDI 音高列表。
  * 支持: C、Cm、Caug/C+、Cdim/Co、Csus4、Csus2、C7、Cm7、CM7/Cmaj7、
  *       Cm7b5、Cdim7/Co7、C6、Cm6、C9、Cmaj9、C11、C13、C7#9;O = 无和弦。
- * 未知品质时按大三和弦处理(与原版一致),返回 quality 供上层告警。
+ * 未知品质时按大三和弦处理,返回 quality 供上层告警。
  */
 export function parseChordSymbol(symbol: string): ParsedChord | null {
   const sym = symbol.trim();
@@ -80,7 +80,7 @@ export function isKnownQuality(qualRaw: string): boolean {
   return qualityToIntervals(qualRaw) !== null;
 }
 
-/** 和弦音按索引取音,越界自动升八度(对应原版 Chord.__getitem__) */
+/** 和弦音按索引取音,越界自动升八度 */
 export function chordNoteAt(notes: number[], index: number): number {
   let i = index;
   let octave = 0;

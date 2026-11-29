@@ -62,7 +62,7 @@ export type ScoreToken =
   | CommentToken
   | PatternSwitchToken;
 
-// 升降号支持前置(#1,README 文档语义)与后置(1#,原版实现语义)
+// 升降号支持前置(#1)与后置(1#)
 export const NOTE_RE = /^([#b]?)([1-7])([#b]?)([',]*)([whqest]|\/\d+)?(\.*)(\^?)$/;
 export const REST_RE = /^([R0])([whqest]|\/\d+)?(\.*)$/;
 export const CHORD_RE = /^[A-Ga-g][#b]?[^/]*$|^O$/;

@@ -37,7 +37,7 @@ type Session = {
   mode: Mode;
   freeHoldSec: number;
   barsPerRow: number;
-  /** 每次捕获推进几格(镜像 python 版 write_cells) */
+  /** 每次捕获推进几格 */
   advanceCells: number;
 };
 
@@ -302,7 +302,7 @@ export function ChordRecorder({ active = true }: Props) {
       const chordName = liveChordRef.current;
 
       if (chordName !== freeStable.current.name) {
-        // 换和弦:上一个够时长但还没写过就补写(与 python 原版一致)
+        // 换和弦:上一个够时长但还没写过就补写
         const prev = freeStable.current;
         if (prev.name && !prev.written && (now - prev.since) / 1000 >= sess.freeHoldSec) {
           writeCell(selectedRef.current, prev.name);

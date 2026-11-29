@@ -26,6 +26,8 @@ export function MenuBar() {
   const selectedKey = useIde((s) => s.selectedKey);
   const createFile = useIde((s) => s.createFile);
   const setSelectedKey = useIde((s) => s.setSelectedKey);
+  const setPanel = useIde((s) => s.setPanel);
+  const panel = useIde((s) => s.panel);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<MenuKind | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -150,6 +152,18 @@ export function MenuBar() {
             </button>
           </div>
         )}
+      </div>
+      <div className="menu-item">
+        <button
+          type="button"
+          className={`menu-trigger${panel === "settings" ? " open" : ""}`}
+          onClick={() => {
+            setPanel("settings");
+            setOpen(null);
+          }}
+        >
+          {t("menu.settings")}
+        </button>
       </div>
       <input
         ref={inputRef}

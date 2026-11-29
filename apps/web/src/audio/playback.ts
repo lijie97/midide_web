@@ -108,11 +108,12 @@ export class PlaybackEngine {
   }
 
   /** 加载 MIDI 并从头播放 */
-  async playMidi(bytes: Uint8Array): Promise<void> {
+  async playMidi(bytes: Uint8Array, afterLoad?: () => void): Promise<void> {
     await this.ensureReady();
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     this.seq!.loadNewSongList([{ binary: buffer, fileName: "score.mid" }]);
     this.seq!.loopCount = 0;
+    afterLoad?.();
     this.seq!.play();
     this.basePosSeconds = 0;
     this.baseCtxTime = this.ctx!.currentTime;
@@ -183,6 +184,51 @@ export class PlaybackEngine {
   liveAllNotesOff(): void {
     this.synth?.stopAll(false);
   }
+
+  private tunedPrograms = new Set<number>();
+
+  /**
+   * MIDI Tuning Standard:按 program 重写 128 键。
+   * centsForMidi === null 时恢复十二平均律。
+   */
+  applyKeyTuning(centsForMidi: ((midi: number) => number) | null, programs: Iterable<number>): void {
+    const synth = this.synth;
+    if (!synth) return;
+    const list = [...new Set(programs)].filter((p) => p >= 0 && p <= 127);
+    if (!centsForMidi) {
+      for (const p of this.tunedPrograms) this.sendTunings(p, identityTunings());
+      this.tunedPrograms.clear();
+      return;
+    }
+    const all = new Set([...list, ...this.tunedPrograms]);
+    for (const p of all) {
+      this.sendTunings(p, tuningsFromCents(centsForMidi));
+      this.tunedPrograms.add(p);
+    }
+  }
+
+  private sendTunings(program: number, tunings: { sourceKey: number; targetPitch: number }[]): void {
+    const synth = this.synth;
+    if (!synth) return;
+    const chunk = 64;
+    for (let i = 0; i < tunings.length; i += chunk) {
+      synth.tuneKeys(program, tunings.slice(i, i + chunk));
+    }
+  }
+}
+
+function identityTunings(): { sourceKey: number; targetPitch: number }[] {
+  return Array.from({ length: 128 }, (_, m) => ({ sourceKey: m, targetPitch: -1 }));
+}
+
+function tuningsFromCents(centsForMidi: (midi: number) => number): { sourceKey: number; targetPitch: number }[] {
+  return Array.from({ length: 128 }, (_, m) => {
+    const cents = centsForMidi(m);
+    return {
+      sourceKey: m,
+      targetPitch: Math.abs(cents) < 0.02 ? -1 : m + cents / 100,
+    };
+  });
 }
 
 export const playback = new PlaybackEngine();

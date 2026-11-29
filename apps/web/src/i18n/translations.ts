@@ -5,6 +5,9 @@ import { rollTranslations } from "./modules/roll";
 import { irTranslations } from "./modules/ir";
 import { editorTranslations } from "./modules/editor";
 import { midiTranslations } from "./modules/midi";
+import { settingsTranslations } from "./modules/settings";
+import { earTranslations } from "./modules/ear";
+import { sheetTranslations } from "./modules/sheet";
 
 export type Locale = "zh" | "en";
 
@@ -19,6 +22,9 @@ const structure: Nested = {
   ...irTranslations,
   ...editorTranslations,
   ...midiTranslations,
+  ...settingsTranslations,
+  ...earTranslations,
+  ...sheetTranslations,
 };
 
 /** key-first → locale-first(与 viresume transformToLanguageFirst 同思路) */

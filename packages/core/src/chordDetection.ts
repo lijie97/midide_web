@@ -1,4 +1,4 @@
-/** MIDI notes → chord symbol detection (ported from midi_parser/chord_detection.py). */
+/** MIDI notes → chord symbol detection. */
 
 export const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 export const NOTE_NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"] as const;

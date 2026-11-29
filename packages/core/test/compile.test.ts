@@ -182,7 +182,7 @@ describe("compile - KTV 时间轴", () => {
     expect(ir.chords[3].durationBeats).toBe(2);
   });
 
-  it("; 注释按原版 -w:显示上一落点→本落点,末条到曲尾", () => {
+  it("; 注释显示上一落点→本落点,末条到曲尾", () => {
     const ir = compile(
       header +
         `C 0h G 0h | Am 0h D 0h |
@@ -265,7 +265,7 @@ describe("compile - lint 诊断", () => {
     expect(ws[0].span?.colStart).toBe(0);
   });
 
-  it("跨小节线的 ^ 按原版重新起音,不告警", () => {
+  it("跨小节线的 ^ 重新起音,不告警", () => {
     const ir = compile(header + "1 2 3 4^ | 4 3 2 1 |");
     expect(ir.diagnostics).toHaveLength(0);
   });

@@ -7,7 +7,7 @@ import type { TimeSignature } from "../types";
 
 /** 节奏型分解和弦:按拍号选择固定分解型(类似电子琴自动伴奏) */
 export class RhythmicArpeggioPattern implements PatternGenerator {
-  readonly program = 0; // 钢琴,与原版一致
+  readonly program = 0; // 钢琴
   private readonly ts: TimeSignature;
 
   constructor(ts: TimeSignature) {

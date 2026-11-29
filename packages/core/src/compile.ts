@@ -1,11 +1,22 @@
-import { DUR2BEAT, MAJOR_INTERVALS, MELODY_VELOCITY, METRO_NOTE, NOTE2MIDI, DRUM_CHANNEL } from "./constants";
+import {
+  DUR2BEAT,
+  MAJOR_INTERVALS,
+  MAX_GUITAR_FRET,
+  MELODY_VELOCITY,
+  METRO_NOTE,
+  NOTE2MIDI,
+  DRUM_CHANNEL,
+} from "./constants";
 import { lex, tokenBeats, type ChordToken, type NoteToken, type ScoreToken } from "./lexer";
 import { parseChordSymbol, isKnownQuality, type ParsedChord } from "./chords";
 import { midiToPitchName, clampMidi } from "./pitch";
+import { parseHumanizeValue, parseSwingValue } from "./humanize";
 import {
   createPattern,
   knownPatternNames,
+  parseCustomPattern,
   BlockChordPattern,
+  type CustomPatternDef,
   type PatternGenerator,
   type PatternWindow,
 } from "./patterns";
@@ -71,11 +82,13 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
     }
   }
 
+  const customPatterns = collectCustomPatterns(tokens, diagnostics);
+
   const generators = new Map<string, PatternGenerator>();
   for (const name of allPatternNames) {
-    const gen = createPattern(name, meta.timeSignature);
+    const gen = createPattern(name, meta.timeSignature, customPatterns);
     if (!gen) {
-      const suggestion = closestPatternName(name);
+      const suggestion = closestPatternName(name, [...customPatterns.keys()]);
       diagnostics.push({
         severity: "warning",
         message:
@@ -137,7 +150,7 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
         span,
       });
     } else if (missing > 1e-6) {
-      // 不足自动补齐(与原版一致);按情形给出不同提示:
+      // 不足自动补齐;按情形给出不同提示:
       // - 有节奏内容但欠拍 → 大概率漏写/误删,警告(曲尾未写完降为 info)
       // - 只有和弦无节奏 → 「整小节和弦」惯用法,不提示
       // - 什么都没有 → 空小节 info
@@ -176,13 +189,13 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
     const tok = tokens[i];
 
     if (tok.type === "comment") {
-      // 与 Python extract_chord_progression 一致:时间戳取遇到 ; 时的当前拍
-      // durationBeats 在扫完后按「到下一注释」补齐
+      // 时间戳取遇到 ; 时的当前拍;durationBeats 扫完后按「到下一注释」补齐
       annotations.push({
         text: tok.text,
         startBeat: currentBeat,
         durationBeats: 0,
         measureIndex,
+        markBeat: currentBeat,
         origin: tok.span,
       });
       i++;
@@ -271,7 +284,7 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
       j++;
     }
     if (tie) {
-      // 与原版一致:^ 后跨小节线/和弦记号时按重新起音处理,不告警;
+      // ^ 后跨小节线/和弦记号时按重新起音处理,不告警;
       // 只有紧跟的音符音高不同才是真正可疑(大概率写错音)
       const nxt = j + 1 < n ? tokens[j + 1] : null;
       if (nxt?.type === "note") {
@@ -326,6 +339,7 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
       beatsPerMeasure,
       fromRatio: clamp01((occ.startBeat - occ.measureStartBeat) / beatsPerMeasure),
       toRatio: clamp01((windowEnd - occ.measureStartBeat) / beatsPerMeasure),
+      measureIndex: occ.measureIndex,
     };
 
     for (const name of occ.activePatterns) {
@@ -342,6 +356,8 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
           measureIndex: occ.measureIndex,
           sourceText: occ.text,
           origin: occ.span,
+          ...(pn.guitar && { guitar: pn.guitar }),
+          ...(pn.strum && { strum: pn.strum }),
         });
       }
     }
@@ -360,6 +376,7 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
         beatsPerMeasure,
         fromRatio: 0,
         toRatio: 1,
+        measureIndex: measure.index,
       };
       const events = patternEvents.get(name)!;
       for (const pn of gen.generate(dummyChord, win)) {
@@ -443,6 +460,12 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
           clampedSpan = clampedSpan ?? ev.origin;
         }
         ev.midi = clampMidi(shifted);
+        if (ev.guitar) {
+          // 移调视作整体移把:同弦品位跟着平移,超出指板则丢弃弦位
+          const fret = ev.guitar.fret + shift;
+          if (fret >= 0 && fret <= MAX_GUITAR_FRET) ev.guitar = { ...ev.guitar, fret };
+          else delete ev.guitar;
+        }
       }
       ev.pitchName = midiToPitchName(ev.midi);
     }
@@ -468,7 +491,7 @@ export function compile(source: string, options: CompileOptions = {}): ScoreIR {
     };
   });
 
-  // 注释对齐原版 -w:落点时间戳先暂存在 startBeat,再折成显示区间
+  // 注释落点时间戳先暂存在 startBeat,再折成显示区间
   // ann[i] 显示 [E_{i-1}|0, E_i);末条 [E_{n-2}|0, totalBeats)
   const encounters = annotations.map((a) => a.startBeat);
   for (let k = 0; k < annotations.length; k++) {
@@ -500,6 +523,7 @@ function extractMeta(tokens: ScoreToken[], diagnostics: Diagnostic[]): ScoreMeta
       musicStarted = true;
     }
     if (tok.type !== "meta") continue;
+    if (CUSTOM_PATTERN_KEYS.has(tok.key)) continue;
     if (musicStarted) {
       if (tok.key !== "CHORD_PATTERN") {
         diagnostics.push({
@@ -530,6 +554,23 @@ function extractMeta(tokens: ScoreToken[], diagnostics: Diagnostic[]): ScoreMeta
     }
     if (tok.key === "UNIT" && !(tok.value.toLowerCase() in DUR2BEAT)) {
       diagnostics.push({ severity: "error", message: `#UNIT 不支持: ${tok.value}`, span: tok.span });
+    }
+    if ((tok.key === "HUMANIZE" || tok.key === "DRUM_VARIATION") && parseHumanizeValue(tok.value) === null) {
+      diagnostics.push({
+        severity: "warning",
+        message: `#${tok.key} 应为 off / light / medium / strong 或 0–100: ${tok.value},已改用全局设置`,
+        span: tok.span,
+      });
+    }
+    if (tok.key === "SWING" && parseSwingValue(tok.value) === undefined) {
+      diagnostics.push({
+        severity: "warning",
+        message: `#SWING 应为 off、8、16 或 8:62(前一个音占 50–80%): ${tok.value},已忽略`,
+        span: tok.span,
+      });
+    }
+    if (tok.key === "SEED" && !Number.isInteger(Number(tok.value))) {
+      diagnostics.push({ severity: "warning", message: `#SEED 应为整数: ${tok.value}`, span: tok.span });
     }
     if (tok.key === "TRANSPOSE" && tok.value && !Number.isInteger(Number(tok.value))) {
       diagnostics.push({
@@ -579,12 +620,35 @@ function degreeToMidi(note: NoteToken, keyRoot: string): number {
   return root + MAJOR_INTERVALS[note.degree - 1] + acc + 12 * note.octaveShift;
 }
 
+const CUSTOM_PATTERN_KEYS = new Set(["STRUM", "PICK"]);
+
+/** 读取 `#STRUM=` / `#PICK=` 自定义节奏型;可写多行,同名以后一次为准 */
+function collectCustomPatterns(tokens: ScoreToken[], diagnostics: Diagnostic[]): Map<string, CustomPatternDef> {
+  const defs = new Map<string, CustomPatternDef>();
+  const builtin = new Set(knownPatternNames());
+  for (const tok of tokens) {
+    if (tok.type !== "meta" || !CUSTOM_PATTERN_KEYS.has(tok.key)) continue;
+    const def = parseCustomPattern(tok.key as "STRUM" | "PICK", tok.value);
+    if ("error" in def) {
+      diagnostics.push({ severity: "error", message: def.error, span: tok.span });
+      continue;
+    }
+    if (defs.has(def.name)) {
+      diagnostics.push({ severity: "warning", message: `节奏型 "${def.name}" 重复定义,以后一次为准`, span: tok.span });
+    } else if (builtin.has(def.name)) {
+      diagnostics.push({ severity: "info", message: `自定义节奏型 "${def.name}" 覆盖了同名内置模式`, span: tok.span });
+    }
+    defs.set(def.name, def);
+  }
+  return defs;
+}
+
 /** 未知伴奏模式的 did-you-mean:编辑距离 ≤2 的最近已注册名 */
-function closestPatternName(name: string): string | null {
+function closestPatternName(name: string, extra: string[] = []): string | null {
   const target = name.toLowerCase();
   let best: string | null = null;
   let bestDist = 3;
-  for (const cand of knownPatternNames()) {
+  for (const cand of [...extra, ...knownPatternNames()]) {
     const d = editDistance(target, cand);
     if (d < bestDist) {
       bestDist = d;

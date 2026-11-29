@@ -1,6 +1,6 @@
 /**
  * Web MIDI input: track held notes, optional accumulate window, chord callbacks.
- * Mirrors midi_parser/realtime_chord_input.MidiChordMonitor.
+ * Browser Web MIDI input + live note/chord tracking.
  */
 
 import {

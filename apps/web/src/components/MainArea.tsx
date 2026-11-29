@@ -7,6 +7,9 @@ import { IrInspector } from "./IrInspector";
 import { LiveChord } from "./LiveChord";
 import { ChordRecorder } from "./ChordRecorder";
 import { WhistleTuner } from "./WhistleTuner";
+import { SettingsPanel } from "./SettingsPanel";
+import { EarTrainer } from "./EarTrainer";
+import { GuitarSheet } from "./GuitarSheet";
 import { useIde } from "../state/store";
 import { useT } from "../i18n/context";
 import { clampRatio, loadLayoutPrefs, saveLayoutPrefs, type LayoutPrefs } from "../layout/layoutPrefs";
@@ -177,6 +180,12 @@ export function MainArea() {
                 <IrInspector />
               ) : panel === "whistle" ? (
                 <WhistleTuner />
+              ) : panel === "settings" ? (
+                <SettingsPanel />
+              ) : panel === "ear" ? (
+                <EarTrainer />
+              ) : panel === "sheet" ? (
+                <GuitarSheet />
               ) : null}
               {keepRecorder && (
                 <div className="panel-keep-alive" hidden={panel !== "recorder"}>
