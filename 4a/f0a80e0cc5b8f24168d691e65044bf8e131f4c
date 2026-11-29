@@ -1,0 +1,55 @@
+apps/web/src/camera/strumKeys.ts
+  s_93885f59d82463::t_355a5f279b363f 1-80
+pnpm-lock.yaml
+  s_93885f59d82463::t_ef28752bc17279 47-49,159-161,628,855-856
+.gitignore
+  s_93885f59d82463::t_34d917a89ea61d 27-29
+apps/web/package.json
+  s_93885f59d82463::t_ae66927397236f 22
+apps/web/src/App.tsx
+  s_93885f59d82463::t_308eca357ba1bd 59-61
+apps/web/src/audio/playback.ts
+  s_93885f59d82463::t_75f515e666fc22 188-192
+apps/web/src/camera/diatonicChord.ts
+  s_93885f59d82463::t_bd98ed2edfacaf 1-75
+apps/web/src/camera/drawHand.ts
+  s_93885f59d82463::t_0d2bb021bbe45a 1-83
+apps/web/src/camera/handLandmarker.ts
+  s_93885f59d82463::t_87ca65239b064d 1-140
+apps/web/src/camera/handPose.ts
+  s_93885f59d82463::t_babdb4c5f92993 1-137
+apps/web/src/camera/strumPlay.ts
+  s_93885f59d82463::t_09bc3c8dd85b7f 1-60
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_fd6cc5efb9423e 1-332
+apps/web/src/components/MainArea.tsx
+  s_93885f59d82463::t_b9c89f06e40eea 13,180-181
+apps/web/src/i18n/modules/camera.ts
+  s_93885f59d82463::t_1c0acf9a5e3ba4 1-24
+apps/web/src/i18n/modules/common.ts
+  s_93885f59d82463::t_e6519044a8073d 13
+apps/web/src/i18n/translations.ts
+  s_93885f59d82463::t_1ab599563d2588 11,29
+apps/web/src/state/store.ts
+  s_93885f59d82463::t_f16e5779329dba 10-37,191
+apps/web/src/styles.css
+  s_93885f59d82463::t_d12251f22d0ace 2225-2363
+apps/web/vite.config.ts
+  s_93885f59d82463::t_66721bc2d42570 10-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "4af0a80e0cc5b8f24168d691e65044bf8e131f4c",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "grok-4.7"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
