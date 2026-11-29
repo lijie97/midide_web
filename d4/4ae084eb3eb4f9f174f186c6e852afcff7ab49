@@ -1,0 +1,35 @@
+pnpm-lock.yaml
+  s_93885f59d82463::t_bda7b1129acfb6 87-89
+apps/web/package.json
+  s_93885f59d82463::t_ea25f760f69741 10-11,37-38
+apps/web/src/audio/playback.ts
+  s_93885f59d82463::t_e94be13e815831 28,37-73,75-82,85-97,103-105,241-244
+apps/web/src/camera/handPose.test.ts
+  s_93885f59d82463::t_689fec66c08bc8 1-124
+apps/web/src/camera/handPose.ts
+  s_93885f59d82463::t_bb7d2b786a2c5e 67-96,99-116,130-131,138-139,141-143
+apps/web/src/camera/strumPlay.ts
+  s_93885f59d82463::t_c5782e6466b70b 24-27
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_c90f8e8f557280 2,15-25,98-99,142-146,150,153,160,165-167,177,273-279,296,362,374
+apps/web/src/i18n/modules/camera.ts
+  s_93885f59d82463::t_feb6eafec333ec 26-29
+package.json
+  s_93885f59d82463::t_b03343b2ebede2 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "d44ae084eb3eb4f9f174f186c6e852afcff7ab49",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "grok-4.7"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
