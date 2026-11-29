@@ -1,0 +1,29 @@
+apps/web/src/audio/playback.ts
+  s_93885f59d82463::t_8d673799fd9c4e 245-257
+apps/web/src/camera/diatonicChord.ts
+  s_93885f59d82463::t_c7cfca124d856a 9,41-42,70
+apps/web/src/camera/guitarFingering.test.ts
+  s_93885f59d82463::t_f75b085d056f76 1-49
+apps/web/src/camera/guitarFingering.ts
+  s_93885f59d82463::t_0c07bcf1fb29f5 1-56
+apps/web/src/camera/strumPlay.ts
+  s_93885f59d82463::t_db44df9f7ed0a6 2,4-8,10-11,13-21,24-26,29,31-38,46-48,51-66,69-79,81-92,94-98,103,114,119,124-129,134-143,147-149,154-162,167-168,174-175
+apps/web/src/components/CameraPlay.tsx
+  s_93885f59d82463::t_3a659f6112ebc0 7-8,113,297-301,416-417,419
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2611291255.36",
+  "base_commit_sha": "7b0ba2ed5126f0f8677f33b25c413be05765a225",
+  "prompts": {},
+  "sessions": {
+    "s_93885f59d82463": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e2048eee-e569-4409-8b62-28f34975e666",
+        "model": "unknown"
+      },
+      "human_author": "lijie <lijie97@163.com>"
+    }
+  }
+}
