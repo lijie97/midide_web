@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Show the chord of the audio currently playing on the Mac (ScreenCaptureKit + chroma template matching)",
+  "description": "Show the chord of the audio currently playing. Mac uses ScreenCaptureKit; Windows uses WASAPI loopback. Both call the same TypeScript recognizer.",
   "engines": {
     "node": ">=22.18"
   },

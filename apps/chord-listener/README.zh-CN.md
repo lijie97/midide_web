@@ -1,6 +1,6 @@
-# chord-listener：显示 Mac 正在播放的和弦
+# chord-listener：显示正在播放的和弦
 
-读取 Mac 的系统音频输出（Spotify、浏览器、播放器等任何正在播放的声音），实时判断当前和弦。有两种显示方式：
+Mac 版读取系统音频输出（Spotify、浏览器、播放器等任何正在播放的声音），实时判断当前和弦。Windows 版做同一件事：采集改为 WASAPI 环回，识别仍用这一份 TypeScript。步骤见 [windows/README.zh-CN.md](windows/README.zh-CN.md)。Mac 上有两种显示方式：
 
 - **悬浮和弦 App（MidideChords）**：屏幕上只显示金色大字的当前和弦，没有窗口（配色与字体取自 midide 的实时和弦面板）。
 - **终端**：和弦变化时打印一行，也可以分析音频文件。
@@ -106,6 +106,7 @@ pnpm chords --help                  # 全部选项
 - 只匹配上述 11 种品质；6、9、11、13、add9 等和弦会被判为最接近的三和弦或七和弦。
 - 读取的是整个系统音频输出，同时播放的多个来源会混在一起。
 - 悬浮和弦 App 依赖本机的 Node.js；移动或卸载 node 后需要重新运行 `pnpm chords:app`。
+- Windows 版只采集默认播放设备的共享模式环回，独占模式和其它设备上的声音采不到。详见 [windows/README.zh-CN.md](windows/README.zh-CN.md)。
 
 ## 目录
 
@@ -114,6 +115,7 @@ swift/Sources/SystemAudioCapture/   读取系统音频（ScreenCaptureKit），�
 swift/Sources/system-audio-capture/ 命令行采集程序：音频样本写到标准输出
 swift/Sources/chord-listener-app/   悬浮和弦 App（AppKit + SwiftUI）
 scripts/build-app.sh   生成、签名并安装 MidideChords.app
+windows/               Windows 悬浮窗与 WASAPI 环回（csc 打出 exe），识别仍调用 dist/cli.mjs
 src/cli.ts             命令行入口：系统音频、音频文件、标准输入、准确率测试
 src/chroma.ts          FFT 与音级能量
 src/chords.ts          和弦模板与匹配（品质与音名来自 @midide/core）

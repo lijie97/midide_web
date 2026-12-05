@@ -37,7 +37,7 @@ function usage(): never {
   console.log(`用法：
   pnpm chords [选项]                  读取系统音频输出，和弦变化时打印一行
   pnpm chords --file <音频文件> [选项]  分析文件（WAV 直接读取；mp3/m4a 等先用 afconvert 转换）
-  pnpm chords --stdin                从标准输入读取 24 kHz 单声道 float32 PCM（供 MidideChords.app 使用）
+  pnpm chords --stdin                从标准输入读取 24 kHz 单声道 float32 PCM（Mac 悬浮窗与 Windows 版共用）
   pnpm chords --self-test [--save-test-audio <目录>]  用合成音频和音源渲染的已知和弦汇总准确率
 
 选项：

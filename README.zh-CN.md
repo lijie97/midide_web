@@ -57,7 +57,7 @@ packages/play-ui-web/     共享 React DOM 触控演奏界面
 apps/web/                 React IDE（Vite + CodeMirror 6 + zustand + SpessaSynth）
 apps/play-web/            离线演奏 Web 入口（同一构建打进手机 App）
 apps/mobile/              React Native 0.76 壳（Android/iOS WebView）；用 npm，不在 pnpm workspace 内
-apps/chord-listener/      macOS 工具：显示 Mac 正在播放的和弦（`pnpm chords:app` 悬浮金色和弦，`pnpm chords` 终端），见 apps/chord-listener/README.zh-CN.md
+apps/chord-listener/      显示正在播放的和弦。Mac：`pnpm chords:app`；Windows：`apps/chord-listener/windows/build.ps1`。见 apps/chord-listener/README.zh-CN.md
 midi_bridge/              可选 Windows SoundFont 出声（Python / PyInstaller exe）
 scripts/                  fetch-soundfont.mjs；scripts/mobile/ 为离线演奏资源流水线
 docs/mobile/              离线手机版架构 / MVP / 检查记录
