@@ -31,8 +31,8 @@ namespace MidideChordsWin {
         Icon trayIcon;
         ContextMenuStrip menu;
         ToolStripMenuItem statusItem;
-        Timer levelTimer;
-        Timer retryTimer;
+        System.Windows.Forms.Timer levelTimer;
+        System.Windows.Forms.Timer retryTimer;
         bool preview;
         string previewChord;
         string[] previewNotes;
@@ -110,11 +110,11 @@ namespace MidideChordsWin {
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { ShowRunning(); };
 
-            levelTimer = new Timer();
+            levelTimer = new System.Windows.Forms.Timer();
             levelTimer.Interval = 2000;
             levelTimer.Tick += delegate { OnLevel(); };
             levelTimer.Start();
-            retryTimer = new Timer();
+            retryTimer = new System.Windows.Forms.Timer();
             retryTimer.Interval = 5000;
             retryTimer.Tick += delegate {
                 retryTimer.Stop();
